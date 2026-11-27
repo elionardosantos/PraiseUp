@@ -41,8 +41,17 @@ beforeAll(async () => {
       ('${ids.super}', 'super@example.com', now()), ('${ids.candidate}', 'candidate@example.com', now());
   `);
   await db.exec(readFileSync('supabase/migrations/202611270001_initial.sql', 'utf8'));
-  await asUser(ids.admin, `select public.create_ministry($1, 'Esperança', '');`, [ids.m1]);
-  await asUser(ids.admin, `select public.create_ministry($1, 'Graça', '');`, [ids.m2]);
+  await db.query('insert into private.super_users(user_id) values ($1)', [ids.super]);
+  await asUser(
+    ids.super,
+    `select public.create_ministry_with_admin($1, 'Esperança', '', 'Admin', 'admin@example.com');`,
+    [ids.m1],
+  );
+  await asUser(
+    ids.super,
+    `select public.create_ministry_with_admin($1, 'Graça', '', 'Admin', 'admin@example.com');`,
+    [ids.m2],
+  );
   await asUser(
     ids.admin,
     `insert into public.roles(id, ministry_id, name) values ($1, $2, 'Vocal'), ($3, $4, 'Vocal')`,
@@ -79,8 +88,6 @@ beforeAll(async () => {
     ]),
   ]);
   await db.exec('reset role;');
-  await db.exec(readFileSync('supabase/migrations/202611270002_super_users.sql', 'utf8'));
-  await db.query('insert into private.super_users(user_id) values ($1)', [ids.super]);
 }, 60_000);
 afterAll(async () => {
   await db?.close();
