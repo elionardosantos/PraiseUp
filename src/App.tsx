@@ -45,6 +45,7 @@ import type { Session } from '@supabase/supabase-js';
 import type { Attendance, Data, Event, Identity, Member, Ministry, Song } from './types';
 import { supabase } from './lib/supabase';
 import { needsPasswordSetup } from './lib/auth';
+import { randomUUID } from './lib/id';
 import PasswordForm from './PasswordForm';
 import { demoIdentity, demoProfiles, makeDemo } from './lib/demo';
 import { applyDemo, loadData, persistAction, scopeDemoData, type Action } from './lib/data';
@@ -740,7 +741,7 @@ function GlobalAdmin({
               const f = new FormData(e.currentTarget);
               const value = (key: string) => String(f.get(key) ?? '').trim();
               const ministry: Ministry = {
-                id: crypto.randomUUID(),
+                id: randomUUID(),
                 name: value('name'),
                 description: value('description'),
                 self_availability: true,
@@ -2107,7 +2108,7 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
     setError('');
     const f = new FormData(e.currentTarget);
     const value = (key: string) => String(f.get(key) ?? '').trim();
-    const id = () => crypto.randomUUID();
+    const id = () => randomUUID();
     try {
       let action: Action;
       switch (kind) {

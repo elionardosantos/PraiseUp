@@ -12,6 +12,7 @@ import type {
 import { assignmentProblem, emailSchema, overlaps, textSchema, validatePeriod } from './rules';
 import { supabase } from './supabase';
 import { demoProfiles } from './demo';
+import { randomUUID } from './id';
 
 export type Action =
   | { type: 'ministry'; ministry: Ministry; admin_name: string; admin_email: string }
@@ -56,7 +57,7 @@ export function applyDemo(current: Data, action: Action, userId: string): Data {
       emailSchema.parse(action.admin_email);
       d.ministries.push(action.ministry);
       d.members.push({
-        id: crypto.randomUUID(),
+        id: randomUUID(),
         ministry_id: action.ministry.id,
         user_id:
           demoProfiles.find((p) => p.email.toLowerCase() === action.admin_email.toLowerCase())
