@@ -1131,15 +1131,28 @@ function Dashboard({ ctx }: { ctx: Context }) {
   );
 }
 
-function EventCard({ event, ctx }: { event: Event; ctx: Context }) {
+function EventCard({
+  event,
+  ctx,
+  showWeekday = false,
+}: {
+  event: Event;
+  ctx: Context;
+  showWeekday?: boolean;
+}) {
   const assignments = ctx.data.assignments.filter((a) => a.event_id === event.id);
   const confirmed = assignments.filter((a) => a.status === 'confirmed').length;
   const own = assignments.find((a) => a.user_id === ctx.identity.id);
   return (
     <NavLink to={`/eventos/${event.id}`} className="event-card">
-      <div className="event-date">
+      <div className={`event-date${showWeekday ? ' with-weekday' : ''}`}>
         <span>{dateLabel(event.starts_at, { month: 'short' }).replace('.', '')}</span>
         <strong>{dateLabel(event.starts_at, { day: '2-digit' })}</strong>
+        {showWeekday && (
+          <span className="event-weekday">
+            {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][new Date(event.starts_at).getDay()]}
+          </span>
+        )}
       </div>
       <div className="event-card-body">
         <div className="event-card-heading">
@@ -1248,7 +1261,7 @@ function Agenda({ ctx }: { ctx: Context }) {
       {view === 'list' ? (
         <div className="event-list wide-list">
           {events.map((e) => (
-            <EventCard key={e.id} event={e} ctx={ctx} />
+            <EventCard key={e.id} event={e} ctx={ctx} showWeekday />
           ))}
           {!events.length && (
             <Empty

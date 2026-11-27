@@ -940,6 +940,13 @@ svg {
   color: #61784b;
   margin-top: 2px;
 }
+.event-date.with-weekday {
+  height: 84px;
+}
+.event-date > .event-weekday {
+  text-transform: none;
+  letter-spacing: 0;
+}
 .event-card-body {
   flex: 1;
   min-width: 0;
