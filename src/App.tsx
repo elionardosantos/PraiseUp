@@ -603,6 +603,7 @@ function GlobalAdmin({
   const [deleting, setDeleting] = useState<Ministry | null>(null);
   const [confirmation, setConfirmation] = useState('');
   const [revoking, setRevoking] = useState<Data['super_users'][number] | null>(null);
+  const [renaming, setRenaming] = useState<Data['super_users'][number] | null>(null);
   const [email, setEmail] = useState('');
   const [search, setSearch] = useState('');
   if (!data.is_super_user) return null;
@@ -713,6 +714,15 @@ function GlobalAdmin({
                 <small>{user.email}</small>
               </div>
               <button
+                className="icon-button"
+                aria-label={`Renomear Super Usuário ${user.email}`}
+                title="Renomear Super Usuário"
+                disabled={busy}
+                onClick={() => setRenaming(user)}
+              >
+                <Pencil size={18} />
+              </button>
+              <button
                 className="icon-button danger"
                 aria-label={`Remover acesso de ${user.email}`}
                 title={
@@ -734,6 +744,45 @@ function GlobalAdmin({
           </p>
         )}
       </section>
+      {renaming && (
+        <Modal title="Renomear Super Usuário" close={() => setRenaming(null)}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = new FormData(e.currentTarget);
+              if (
+                await run(
+                  {
+                    type: 'renameSuper',
+                    user_id: renaming.user_id,
+                    name: String(form.get('name') ?? '').trim(),
+                  },
+                  'Nome do Super Usuário atualizado.',
+                )
+              )
+                setRenaming(null);
+            }}
+          >
+            <Field label="Nome do Super Usuário" hint={renaming.email}>
+              <input
+                name="name"
+                defaultValue={renaming.name}
+                required
+                minLength={2}
+                maxLength={200}
+              />
+            </Field>
+            <div className="modal-actions">
+              <button type="button" className="button outlined" onClick={() => setRenaming(null)}>
+                Cancelar
+              </button>
+              <button className="button primary" disabled={busy}>
+                Salvar
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
       {creating && (
         <Modal title="Criar ministério" close={() => setCreating(false)}>
           <form

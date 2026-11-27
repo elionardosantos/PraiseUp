@@ -102,6 +102,23 @@ test('gerencia outros Super Usuários e protege o último', async ({ page }) => 
   ).toBeVisible();
 });
 
+test('renomeia Super Usuário e mantém o nome após recarregar', async ({ page }) => {
+  await becomeSuper(page);
+  await page.getByRole('button', { name: 'Renomear Super Usuário sofia@exemplo.com' }).click();
+  await page.getByLabel('Nome do Super Usuário', { exact: true }).fill('Sofia Silva');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const row = page
+    .locator('.global-users-panel .assignment-row')
+    .filter({ hasText: 'sofia@exemplo.com' });
+  await expect(row).toContainText('Sofia Silva');
+  await page.reload();
+  await expect(row).toContainText('Sofia Silva');
+  await expect(
+    row.getByRole('button', { name: 'Remover acesso de sofia@exemplo.com' }),
+  ).toBeDisabled();
+});
+
 test('gestão global continua disponível depois de excluir o último ministério', async ({
   page,
 }) => {

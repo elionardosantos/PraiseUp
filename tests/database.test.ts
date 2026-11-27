@@ -41,6 +41,7 @@ beforeAll(async () => {
       ('${ids.super}', 'super@example.com', now()), ('${ids.candidate}', 'candidate@example.com', now());
   `);
   await db.exec(readFileSync('supabase/migrations/202611270001_initial.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/202611270002_rename_super_user.sql', 'utf8'));
   await db.query('insert into private.super_users(user_id) values ($1)', [ids.super]);
   await asUser(
     ids.super,
@@ -91,6 +92,46 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => {
   await db?.close();
+});
+
+describe('renomeação de Super Usuários', () => {
+  it('permite renomear sem alterar e-mail, acesso ou outros metadados', async () => {
+    await db.exec('reset role');
+    await db.query(
+      'update auth.users set raw_user_meta_data = \'{"custom": true}\'::jsonb where id=$1',
+      [ids.super],
+    );
+    await asUser(ids.super, 'select public.rename_super_user($1, $2)', [
+      ids.super,
+      ' Sofia Silva ',
+    ]);
+    const access = await asUser(ids.super, 'select public.get_global_access() as access');
+    expect(access.rows[0].access).toMatchObject({
+      is_super_user: true,
+      super_users: [{ user_id: ids.super, name: 'Sofia Silva', email: 'super@example.com' }],
+    });
+    await db.exec('reset role');
+    const metadata = await db.query('select raw_user_meta_data from auth.users where id=$1', [
+      ids.super,
+    ]);
+    expect(metadata.rows[0].raw_user_meta_data).toEqual({ custom: true, full_name: 'Sofia Silva' });
+  });
+
+  it('bloqueia administradores, membros, nomes inválidos e alvos sem acesso global', async () => {
+    for (const user of [ids.admin, ids.member, ids.outsider]) {
+      await expect(
+        asUser(user, 'select public.rename_super_user($1, $2)', [ids.super, 'Inválido']),
+      ).rejects.toThrow('Somente Super Usuários');
+    }
+    for (const name of ['', ' ', 'A', 'A'.repeat(201), null]) {
+      await expect(
+        asUser(ids.super, 'select public.rename_super_user($1, $2)', [ids.super, name]),
+      ).rejects.toThrow('pelo menos 2');
+    }
+    await expect(
+      asUser(ids.super, 'select public.rename_super_user($1, $2)', [ids.member, 'Outro nome']),
+    ).rejects.toThrow('Super Usuário não encontrado');
+  });
 });
 
 describe('renomeação de membros', () => {

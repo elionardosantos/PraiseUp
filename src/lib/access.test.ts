@@ -189,4 +189,23 @@ describe('permissões globais no modo de demonstração', () => {
     expect(scopeDemoData(revoked, 'u5').is_super_user).toBe(false);
     expect(scopeDemoData(revoked, 'u5').ministries.map((m) => m.id)).toEqual(['m1']);
   });
+
+  it('somente Super Usuários podem renomear os demais sem alterar vínculos ou permissões', () => {
+    const data = makeDemo();
+    const action = {
+      type: 'renameSuper' as const,
+      user_id: demoSuperIdentity.id,
+      name: ' Sofia Silva ',
+    };
+    for (const user of ['demo-user', 'u5', 'demo-outside']) {
+      expect(() => applyDemo(data, action, user)).toThrow('Somente Super Usuários');
+    }
+    const renamed = applyDemo(data, action, demoSuperIdentity.id);
+    expect(renamed.super_users[0]).toEqual({ ...data.super_users[0], name: 'Sofia Silva' });
+    expect(renamed.members).toEqual(data.members);
+    expect(() => applyDemo(data, { ...action, name: ' ' }, demoSuperIdentity.id)).toThrow();
+    expect(() => applyDemo(data, { ...action, user_id: 'u5' }, demoSuperIdentity.id)).toThrow(
+      'Super Usuário não encontrado',
+    );
+  });
 });

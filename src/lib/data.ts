@@ -19,6 +19,7 @@ export type Action =
   | { type: 'deleteMinistry'; id: string; confirmation: string }
   | { type: 'grantSuper'; email: string }
   | { type: 'revokeSuper'; user_id: string }
+  | { type: 'renameSuper'; user_id: string; name: string }
   | { type: 'settings'; ministry: Ministry }
   | { type: 'invite'; member: Member }
   | { type: 'member'; member: Member }
@@ -105,6 +106,13 @@ export function applyDemo(current: Data, action: Action, userId: string): Data {
       if (d.super_users.some((s) => s.user_id === target.user_id))
         throw new Error('Esta conta já é Super Usuário.');
       d.super_users.push(target);
+      break;
+    }
+    case 'renameSuper': {
+      superOnly();
+      const user = d.super_users.find((s) => s.user_id === action.user_id);
+      if (!user) throw new Error('Super Usuário não encontrado.');
+      user.name = textSchema.parse(action.name);
       break;
     }
     case 'revokeSuper':
@@ -407,6 +415,12 @@ export async function persistAction(action: Action): Promise<string | void> {
       break;
     case 'revokeSuper':
       result = await db.rpc('revoke_super_user', { p_user: action.user_id });
+      break;
+    case 'renameSuper':
+      result = await db.rpc('rename_super_user', {
+        p_user: action.user_id,
+        p_name: textSchema.parse(action.name),
+      });
       break;
     case 'settings':
       result = await db
