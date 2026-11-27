@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Alteração de e-mail</title>
+  </head>
+  <body>
+    <h1>Confirme a alteração do seu e-mail</h1>
+    <p>
+      Recebemos uma solicitação para alterar o e-mail da sua conta no iEscala de {{ .Email }} para
+      {{ .NewEmail }}.
+    </p>
+    <p><a href="{{ .ConfirmationURL }}">Confirmar alteração de e-mail</a></p>
+    <p>Se você não fez esta solicitação, não confirme a alteração.</p>
+  </body>
+</html>

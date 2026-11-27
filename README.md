@@ -68,9 +68,11 @@ A chave pública pode ser a chave `anon` ou a chave publicável do projeto. **Nu
 No painel do Supabase:
 
 1. Ative o provedor de e-mail, o cadastro de usuários e a confirmação de e-mail.
-2. Configure a **Site URL** e as **Redirect URLs** para `http://localhost:5173` e para o domínio de produção.
+2. Configure a **Site URL** com o endereço público principal do aplicativo, não com `localhost`. Em **Redirect URLs**, autorize cada origem usada para acessar o aplicativo (incluindo homologação e, somente para desenvolvimento, `http://localhost:5173` e `http://localhost:4173`). O login retorna à origem em que o usuário informou o e-mail. Se essa origem não estiver autorizada, o Supabase pode retornar à **Site URL** em vez dela.
 3. Configure um serviço SMTP para uso real. O envio padrão do Supabase tem restrições e não substitui um serviço de e-mail de produção.
-4. Preserve o link de confirmação padrão dos templates de magic link e convite, com retorno para a aplicação.
+4. Em **Authentication → Email Templates**, copie o conteúdo dos arquivos de `supabase/templates/` para os respectivos modelos e os assuntos definidos em `[auth.email.template.*]` de `supabase/config.toml`. Inclua confirmação de cadastro, link de acesso, convite, recuperação, alteração de e-mail e reautenticação. Preserve `{{ .ConfirmationURL }}` nos links: ele valida o token no Supabase e depois retorna ao endereço solicitado. Não o substitua por `{{ .SiteURL }}` nem por um endereço fixo. A reautenticação usa `{{ .Token }}`.
+
+Os modelos em português de `supabase/config.toml` são usados pelo ambiente local. Alterar esses arquivos não atualiza automaticamente os modelos nem a configuração de URLs de um projeto hospedado: aplique também as configurações acima no painel antes de testar um novo envio.
 
 O login usa link de acesso por e-mail, sem senha. A participação é vinculada somente a um e-mail verificado. Um membro já cadastrado passa a ter acesso ao ministério na próxima atualização dos dados; quem ainda não tem conta recebe o convite para concluir o cadastro.
 
@@ -78,10 +80,10 @@ O login usa link de acesso por e-mail, sem senha. A participação é vinculada 
 
 ```sh
 npx supabase functions deploy invite-member
-npx supabase secrets set APP_URL=http://localhost:5173
+npx supabase secrets set APP_URL=https://SEU_DOMINIO
 ```
 
-Na produção, substitua `APP_URL` pelo domínio público do aplicativo. A função usa as variáveis padrão `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`, disponíveis no ambiente das Edge Functions hospedadas.
+Substitua `APP_URL` pelo domínio público do aplicativo. Os convites usam a origem da solicitação do navegador, preservando o endereço de onde o administrador preencheu o formulário; `APP_URL` é apenas uma alternativa para chamadas sem o cabeçalho `Origin`. Essas origens também precisam estar nas **Redirect URLs** do Supabase. Republique a função ao atualizar seu código. A função usa as variáveis padrão `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`, disponíveis no ambiente das Edge Functions hospedadas.
 
 A função valida o JWT com `auth.getUser()` e verifica a permissão administrativa no banco antes de usar a chave de serviço. `verify_jwt = false` em `supabase/config.toml` evita depender do verificador legado; **a autenticação continua obrigatória dentro da função**.
 
