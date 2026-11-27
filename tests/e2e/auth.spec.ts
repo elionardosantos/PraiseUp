@@ -133,10 +133,29 @@ test('entra com senha e permite alterá-la nas configurações', async ({ page }
   await page.getByRole('button', { name: 'Entrar com senha', exact: true }).click();
   await expect(page.locator('h1')).toBeVisible();
   await page.goto('/configuracoes');
+  await page.getByRole('tab', { name: 'Conta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Senha da sua conta' })).toBeVisible();
   await page.getByLabel('Nova senha', { exact: true }).fill('nova-senha-segura');
   await page.getByLabel('Confirmar senha').fill('nova-senha-segura');
   await page.getByRole('button', { name: 'Salvar senha', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Senha salva com sucesso.');
   await expect(page.getByLabel('Nova senha', { exact: true })).toHaveValue('');
+});
+
+test('solicita alteração do e-mail da conta com confirmação', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Entrar com senha', exact: true }).click();
+  await page.getByLabel('Seu e-mail').fill('teste@example.com');
+  await page.getByLabel('Senha', { exact: true }).fill('senha-segura');
+  await page.getByRole('button', { name: 'Entrar com senha', exact: true }).click();
+  await expect(page.locator('h1')).toBeVisible();
+  await page.goto('/configuracoes');
+  await page.getByRole('tab', { name: 'Conta', exact: true }).click();
+  await page.getByLabel('E-mail', { exact: true }).fill('novo@example.com');
+  await page.getByRole('button', { name: 'Salvar e-mail', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Confira seus e-mails');
+  const calls = await page.evaluate(
+    () => (window as unknown as { authCalls: unknown[] }).authCalls,
+  );
+  expect(calls).toContainEqual(['update', { email: 'novo@example.com' }]);
 });

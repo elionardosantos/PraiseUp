@@ -93,6 +93,70 @@ afterAll(async () => {
   await db?.close();
 });
 
+describe('renomeação de membros', () => {
+  it('permite editar o próprio nome pela função sem alterar outro vínculo ou permissões', async () => {
+    await asUser(ids.member, 'select public.update_own_member_name($1, $2)', [
+      ids.person1,
+      ' Novo nome ',
+    ]);
+    expect(
+      (
+        await asUser(ids.member, 'select name, permission from public.members where id=$1', [
+          ids.person1,
+        ])
+      ).rows,
+    ).toEqual([{ name: 'Novo nome', permission: 'member' }]);
+    expect(
+      (await asUser(ids.member, 'select name from public.members where id=$1', [ids.person2])).rows,
+    ).toEqual([{ name: 'Membro' }]);
+    await expect(
+      asUser(ids.outsider, 'select public.update_own_member_name($1, $2)', [
+        ids.person1,
+        'Proibido',
+      ]),
+    ).rejects.toThrow('próprio nome');
+    await expect(
+      asUser(ids.member, 'select public.update_own_member_name($1, $2)', [ids.person1, ' ']),
+    ).rejects.toThrow();
+    await asUser(ids.member, 'select public.update_own_member_name($1, $2)', [
+      ids.person1,
+      'Membro',
+    ]);
+  });
+
+  it('permite ao administrador renomear apenas o vínculo do ministério escolhido', async () => {
+    const before = await asUser(ids.admin, 'select * from public.members where id=$1', [
+      ids.person1,
+    ]);
+    await asUser(ids.admin, 'update public.members set name=$1 where id=$2', [
+      'Nome atualizado',
+      ids.person1,
+    ]);
+    expect(
+      (await asUser(ids.admin, 'select * from public.members where id=$1', [ids.person1])).rows,
+    ).toEqual([{ ...before.rows[0], name: 'Nome atualizado' }]);
+    expect(
+      (await asUser(ids.admin, 'select name from public.members where id=$1', [ids.person2])).rows,
+    ).toEqual([{ name: 'Membro' }]);
+    await asUser(ids.admin, 'update public.members set name=$1 where id=$2', [
+      'Membro',
+      ids.person1,
+    ]);
+  });
+
+  it('não permite ao membro renomear o próprio vínculo', async () => {
+    const result = await asUser(
+      ids.member,
+      "update public.members set name='Não autorizado' where id=$1 returning id",
+      [ids.person1],
+    );
+    expect(result.rows).toEqual([]);
+    expect(
+      (await asUser(ids.member, 'select name from public.members where id=$1', [ids.person1])).rows,
+    ).toEqual([{ name: 'Membro' }]);
+  });
+});
+
 describe.sequential('Super Usuários e gestão global', () => {
   const ministry = '10000000-0000-4000-a000-000000000003';
   const role = '20000000-0000-4000-a000-000000000003';

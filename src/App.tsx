@@ -1601,7 +1601,7 @@ function Team({ ctx }: { ctx: Context }) {
                   className="text-button"
                   onClick={() => ctx.open({ kind: 'member', member: m })}
                 >
-                  Editar <ArrowRight size={13} />
+                  Editar membro <ArrowRight size={13} />
                 </button>
               )}
             </div>
@@ -1870,125 +1870,256 @@ function AvailabilityPage({ ctx }: { ctx: Context }) {
   );
 }
 function SettingsPage({ ctx, demo }: { ctx: Context; demo: boolean }) {
+  const [tab, setTab] = useState<'ministry' | 'account'>(ctx.admin ? 'ministry' : 'account');
   const [selfAvailability, setSelfAvailability] = useState(ctx.ministry.self_availability);
   const [passwordSaved, setPasswordSaved] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [emailSaved, setEmailSaved] = useState(false);
   useEffect(() => setSelfAvailability(ctx.ministry.self_availability), [ctx.ministry]);
   return (
     <>
       <PageHeading
         eyebrow="DO JEITO DA SUA EQUIPE"
         title="Configurações"
-        description="Um espaço independente, com as regras do seu ministério."
+        description={
+          ctx.admin
+            ? 'Um espaço independente, com as regras do seu ministério.'
+            : 'Gerencie o nome, o e-mail e a senha da sua conta.'
+        }
       />
-      {!demo && (
-        <section className="panel settings-form">
-          <div className="section-heading">
-            <h2>Senha da sua conta</h2>
-            <ShieldCheck size={20} />
-          </div>
-          <p className="muted">
-            Cadastre ou altere sua senha. Você também pode continuar entrando por link.
-          </p>
-          {passwordSaved && (
-            <p className="notice" role="status">
-              Senha salva com sucesso.
-            </p>
+      <div className="toolbar">
+        <div className="tabs" role="tablist" aria-label="Configurações">
+          {ctx.admin && (
+            <button
+              id="ministry-tab"
+              role="tab"
+              aria-selected={tab === 'ministry'}
+              aria-controls="ministry-settings"
+              className={tab === 'ministry' ? 'active' : ''}
+              onClick={() => setTab('ministry')}
+            >
+              Ministério
+            </button>
           )}
-          <PasswordForm onComplete={() => setPasswordSaved(true)} />
-        </section>
-      )}
-      <form
-        className="settings-form"
-        key={ctx.ministry.id}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          void ctx.run({
-            type: 'settings',
-            ministry: {
-              ...ctx.ministry,
-              name: String(f.get('name')).trim(),
-              description: String(f.get('description')).trim(),
-              self_availability: selfAvailability,
-            },
-          });
-        }}
-      >
-        <section className="panel">
-          <div className="section-heading">
-            <h2>Sobre o ministério</h2>
-            <Music2 size={20} />
-          </div>
-          <Field label="Nome do ministério">
-            <input
-              name="name"
-              defaultValue={ctx.ministry.name}
-              minLength={2}
-              maxLength={200}
-              required
-              disabled={!ctx.admin}
-            />
-          </Field>
-          <Field label="Descrição">
-            <textarea
-              name="description"
-              defaultValue={ctx.ministry.description}
-              maxLength={1000}
-              rows={3}
-              disabled={!ctx.admin}
-            />
-          </Field>
-        </section>
-        <section className="panel">
-          <div className="section-heading">
-            <h2>Registro de indisponibilidades</h2>
-            <ShieldCheck size={20} />
-          </div>
-          <p className="muted">
-            Quem pode registrar e remover períodos de indisponibilidade neste ministério?
-          </p>
-          <label className={`radio-card ${selfAvailability ? 'selected' : ''}`}>
-            <input
-              type="radio"
-              name="availability-policy"
-              checked={selfAvailability}
-              onChange={() => setSelfAvailability(true)}
-              disabled={!ctx.admin}
-            />
-            <span>
-              <strong>Membro e administradores</strong>
-              <small>
-                Cada membro cuida da própria agenda. Administradores também podem registrar por ele.
-              </small>
-            </span>
-          </label>
-          <label className={`radio-card ${!selfAvailability ? 'selected' : ''}`}>
-            <input
-              type="radio"
-              name="availability-policy"
-              checked={!selfAvailability}
-              onChange={() => setSelfAvailability(false)}
-              disabled={!ctx.admin}
-            />
-            <span>
-              <strong>Somente administradores</strong>
-              <small>A liderança registra e remove os períodos informados pelos membros.</small>
-            </span>
-          </label>
-          <div className="privacy-note">
-            <ShieldCheck size={15} />A visualização permanece restrita ao próprio membro e aos
-            administradores deste ministério.
-          </div>
-        </section>
-        {ctx.admin ? (
-          <button className="button primary" disabled={ctx.busy}>
-            <Check size={17} />
-            Salvar configurações
+          <button
+            id="account-tab"
+            role="tab"
+            aria-selected={!ctx.admin || tab === 'account'}
+            aria-controls="account-settings"
+            className={!ctx.admin || tab === 'account' ? 'active' : ''}
+            onClick={() => setTab('account')}
+          >
+            Conta
           </button>
-        ) : (
-          <p className="notice">Somente administradores podem alterar estas configurações.</p>
-        )}
-      </form>
+        </div>
+      </div>
+      {(!ctx.admin || tab === 'account') && (
+        <div id="account-settings" role="tabpanel" aria-labelledby="account-tab">
+          {ctx.me && (
+            <form
+              className="panel settings-form"
+              key={ctx.me.id}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void ctx.run(
+                  {
+                    type: 'ownName',
+                    member_id: ctx.me!.id,
+                    name: String(new FormData(e.currentTarget).get('name')),
+                  },
+                  'Nome atualizado com sucesso.',
+                );
+              }}
+            >
+              <div className="section-heading">
+                <h2>Seu nome</h2>
+              </div>
+              <Field label="Seu nome" hint="Nome exibido neste ministério.">
+                <input
+                  name="name"
+                  defaultValue={ctx.me.name}
+                  required
+                  minLength={2}
+                  maxLength={200}
+                />
+              </Field>
+              <button className="button primary" disabled={ctx.busy}>
+                Salvar nome
+              </button>
+            </form>
+          )}
+          <form
+            className="panel settings-form"
+            key={ctx.identity.email}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (demo || emailBusy) return;
+              const form = new FormData(e.currentTarget);
+              setEmailBusy(true);
+              setEmailError('');
+              setEmailSaved(false);
+              try {
+                const email = emailSchema.parse(String(form.get('email')).trim().toLowerCase());
+                const { error } = await supabase!.auth.updateUser({ email });
+                if (error) throw error;
+                setEmailSaved(true);
+              } catch (error) {
+                setEmailError(errorMessage(error));
+              } finally {
+                setEmailBusy(false);
+              }
+            }}
+          >
+            <div className="section-heading">
+              <h2>E-mail da sua conta</h2>
+            </div>
+            <Field label="E-mail" hint="Endereço usado para entrar na sua conta.">
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                defaultValue={ctx.identity.email}
+                required
+                disabled={demo || emailBusy}
+              />
+            </Field>
+            {emailError && (
+              <p className="form-error" role="alert">
+                {emailError}
+              </p>
+            )}
+            {emailSaved && (
+              <p className="notice" role="status">
+                Solicitação enviada. Confira seus e-mails para confirmar a alteração.
+              </p>
+            )}
+            {demo ? (
+              <p className="muted">A alteração de e-mail não está disponível na demonstração.</p>
+            ) : (
+              <button className="button primary" disabled={emailBusy}>
+                Salvar e-mail
+              </button>
+            )}
+          </form>
+          <section className="panel settings-form">
+            <div className="section-heading">
+              <h2>Senha da sua conta</h2>
+              <ShieldCheck size={20} />
+            </div>
+            <p className="muted">
+              Cadastre ou altere sua senha. Você também pode continuar entrando por link.
+            </p>
+            {passwordSaved && (
+              <p className="notice" role="status">
+                Senha salva com sucesso.
+              </p>
+            )}
+            {demo ? (
+              <p className="muted">A alteração de senha não está disponível na demonstração.</p>
+            ) : (
+              <PasswordForm onComplete={() => setPasswordSaved(true)} />
+            )}
+          </section>
+        </div>
+      )}
+      {ctx.admin && tab === 'ministry' && (
+        <div id="ministry-settings" role="tabpanel" aria-labelledby="ministry-tab">
+          <form
+            className="settings-form"
+            key={ctx.ministry.id}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              void ctx.run({
+                type: 'settings',
+                ministry: {
+                  ...ctx.ministry,
+                  name: String(f.get('name')).trim(),
+                  description: String(f.get('description')).trim(),
+                  self_availability: selfAvailability,
+                },
+              });
+            }}
+          >
+            <section className="panel">
+              <div className="section-heading">
+                <h2>Sobre o ministério</h2>
+                <Music2 size={20} />
+              </div>
+              <Field label="Nome do ministério">
+                <input
+                  name="name"
+                  defaultValue={ctx.ministry.name}
+                  minLength={2}
+                  maxLength={200}
+                  required
+                  disabled={!ctx.admin}
+                />
+              </Field>
+              <Field label="Descrição">
+                <textarea
+                  name="description"
+                  defaultValue={ctx.ministry.description}
+                  maxLength={1000}
+                  rows={3}
+                  disabled={!ctx.admin}
+                />
+              </Field>
+            </section>
+            <section className="panel">
+              <div className="section-heading">
+                <h2>Registro de indisponibilidades</h2>
+                <ShieldCheck size={20} />
+              </div>
+              <p className="muted">
+                Quem pode registrar e remover períodos de indisponibilidade neste ministério?
+              </p>
+              <label className={`radio-card ${selfAvailability ? 'selected' : ''}`}>
+                <input
+                  type="radio"
+                  name="availability-policy"
+                  checked={selfAvailability}
+                  onChange={() => setSelfAvailability(true)}
+                  disabled={!ctx.admin}
+                />
+                <span>
+                  <strong>Membro e administradores</strong>
+                  <small>
+                    Cada membro cuida da própria agenda. Administradores também podem registrar por
+                    ele.
+                  </small>
+                </span>
+              </label>
+              <label className={`radio-card ${!selfAvailability ? 'selected' : ''}`}>
+                <input
+                  type="radio"
+                  name="availability-policy"
+                  checked={!selfAvailability}
+                  onChange={() => setSelfAvailability(false)}
+                  disabled={!ctx.admin}
+                />
+                <span>
+                  <strong>Somente administradores</strong>
+                  <small>A liderança registra e remove os períodos informados pelos membros.</small>
+                </span>
+              </label>
+              <div className="privacy-note">
+                <ShieldCheck size={15} />A visualização permanece restrita ao próprio membro e aos
+                administradores deste ministério.
+              </div>
+            </section>
+            {ctx.admin ? (
+              <button className="button primary" disabled={ctx.busy}>
+                <Check size={17} />
+                Salvar configurações
+              </button>
+            ) : (
+              <p className="notice">Somente administradores podem alterar estas configurações.</p>
+            )}
+          </form>
+        </div>
+      )}
     </>
   );
 }
@@ -2120,13 +2251,13 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
           };
           break;
         case 'member': {
-          textSchema.parse(value('name'));
+          const name = textSchema.parse(value('name'));
           emailSchema.parse(value('email'));
           const next: Member = {
             id: member?.id ?? id(),
             ministry_id: ctx.ministry.id,
             user_id: member?.user_id ?? null,
-            name: value('name'),
+            name,
             email: value('email').toLowerCase(),
             permission: value('permission') === 'admin' ? 'admin' : 'member',
             role_ids: roleIds,
@@ -2268,7 +2399,7 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
           <>
             <p className="form-intro">
               {member
-                ? 'Atualize as funções e permissões deste membro.'
+                ? 'Altere o nome, as funções e as permissões deste membro neste ministério.'
                 : 'A participação não exige aceite. Quem ainda não tem conta receberá um convite por e-mail para se cadastrar.'}
             </p>
             <Field label="Nome completo">

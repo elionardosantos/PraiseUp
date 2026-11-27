@@ -2,6 +2,50 @@ import { describe, expect, it } from 'vitest';
 import { applyDemo, scopeDemoData } from './data';
 import { makeDemo, demoSuperIdentity } from './demo';
 
+describe('renomeação de membros no modo de demonstração', () => {
+  it('permite ao membro editar somente o próprio nome', () => {
+    const data = makeDemo();
+    const next = applyDemo(data, { type: 'ownName', member_id: 'p2', name: ' Ana Silva ' }, 'u2');
+    expect(next.members.find((m) => m.id === 'p2')).toEqual({
+      ...data.members.find((m) => m.id === 'p2'),
+      name: 'Ana Silva',
+    });
+    expect(() =>
+      applyDemo(data, { type: 'ownName', member_id: 'p1', name: 'Outro' }, 'u2'),
+    ).toThrow('próprio nome');
+    expect(() => applyDemo(data, { type: 'ownName', member_id: 'p2', name: ' ' }, 'u2')).toThrow(
+      '2 caracteres',
+    );
+  });
+
+  it('permite ao administrador renomear sem alterar os demais dados', () => {
+    const data = makeDemo();
+    const member = data.members.find((m) => m.id === 'p2')!;
+    const next = applyDemo(
+      data,
+      { type: 'member', member: { ...member, name: ' Ana Carolina Silva ' } },
+      'demo-user',
+    );
+    expect(next.members.find((m) => m.id === member.id)).toEqual({
+      ...member,
+      name: 'Ana Carolina Silva',
+    });
+    expect(next.assignments).toEqual(data.assignments);
+    expect(data.members.find((m) => m.id === member.id)?.name).toBe('Ana Carolina');
+  });
+
+  it('rejeita nomes vazios e alterações por membros sem permissão', () => {
+    const data = makeDemo();
+    const member = data.members.find((m) => m.id === 'p2')!;
+    expect(() =>
+      applyDemo(data, { type: 'member', member: { ...member, name: '  ' } }, 'demo-user'),
+    ).toThrow('Use pelo menos 2 caracteres.');
+    expect(() =>
+      applyDemo(data, { type: 'member', member: { ...member, name: 'Outro nome' } }, 'u2'),
+    ).toThrow('Apenas administradores');
+  });
+});
+
 describe('permissões globais no modo de demonstração', () => {
   it('não confia em uma flag de interface para autorizar criação ou autopromoção', () => {
     const data = { ...makeDemo(), is_super_user: true };

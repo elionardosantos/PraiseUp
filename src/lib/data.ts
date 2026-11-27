@@ -22,6 +22,7 @@ export type Action =
   | { type: 'settings'; ministry: Ministry }
   | { type: 'invite'; member: Member }
   | { type: 'member'; member: Member }
+  | { type: 'ownName'; member_id: string; name: string }
   | { type: 'role'; role: Role }
   | { type: 'song'; song: Song }
   | { type: 'deleteSong'; id: string }
@@ -141,8 +142,15 @@ export function applyDemo(current: Data, action: Action, userId: string): Data {
           null,
       });
       break;
+    case 'ownName': {
+      const member = d.members.find((m) => m.id === action.member_id && m.user_id === userId);
+      if (!member) throw new Error('Você só pode alterar o próprio nome.');
+      member.name = textSchema.parse(action.name);
+      break;
+    }
     case 'member': {
       admin(action.member.ministry_id);
+      const name = textSchema.parse(action.member.name);
       const previous = d.members.find((m) => m.id === action.member.id);
       if (
         previous?.permission === 'admin' &&
@@ -157,7 +165,9 @@ export function applyDemo(current: Data, action: Action, userId: string): Data {
         )
       )
         throw new Error('Remova as escalas desta função antes de retirar a função do membro.');
-      d.members = d.members.map((m) => (m.id === action.member.id ? action.member : m));
+      d.members = d.members.map((m) =>
+        m.id === action.member.id ? { ...action.member, name } : m,
+      );
       break;
     }
     case 'role':
@@ -422,6 +432,12 @@ export async function persistAction(action: Action): Promise<string | void> {
       if (data?.error) throw new Error(data.error);
       return data?.warning;
     }
+    case 'ownName':
+      result = await db.rpc('update_own_member_name', {
+        p_member: action.member_id,
+        p_name: textSchema.parse(action.name),
+      });
+      break;
     case 'member':
       result = await db
         .from('members')

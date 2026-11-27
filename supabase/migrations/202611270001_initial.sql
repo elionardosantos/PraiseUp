@@ -507,7 +507,24 @@ begin
 end;
 $$;
 
+create function public.update_own_member_name(p_member uuid, p_name text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Autenticação necessária.' using errcode = '42501';
+  end if;
+  update public.members set name = trim(p_name)
+    where id = p_member and user_id = auth.uid();
+  if not found then
+    raise exception 'Você só pode alterar o próprio nome.' using errcode = '42501';
+  end if;
+end;
+$$;
+
 -- SECURITY DEFINER functions are not executable by anonymous callers.
+revoke all on function public.update_own_member_name(uuid, text) from public, anon;
+grant execute on function public.update_own_member_name(uuid, text) to authenticated;
+
 revoke all on all functions in schema private from public, anon, authenticated;
 grant execute on function private.is_member(uuid), private.is_admin(uuid), private.owns_member(uuid), private.can_manage_availability(uuid, uuid) to authenticated;
 grant execute on function private.is_super_user() to authenticated;

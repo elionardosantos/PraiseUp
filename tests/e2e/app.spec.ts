@@ -136,6 +136,25 @@ test('adiciona membro com função e monta escala', async ({ page }) => {
   await expect(page.getByText('Mariana Teste', { exact: true })).toBeVisible();
 });
 
+test('administrador renomeia membro e mantém o nome após recarregar', async ({ page }) => {
+  await page.goto('/equipe');
+  const card = page.locator('.member-card').filter({ hasText: 'Ana Carolina' });
+  await card.getByRole('button', { name: 'Editar membro' }).click();
+  await page.getByLabel('Nome completo').fill('Ana Carolina Silva');
+  await expect(page.getByLabel('E-mail', { exact: true })).toHaveAttribute('readonly', '');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Ana Carolina Silva', exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Ana Carolina Silva', exact: true }),
+  ).toBeVisible();
+  await page.goto('/eventos/e1');
+  await expect(page.getByText('Ana Carolina Silva', { exact: true })).toBeVisible();
+});
+
 test('registra indisponibilidade em vários ministérios', async ({ page }) => {
   await page.goto('/disponibilidade');
   await page.getByRole('button', { name: 'Registrar período' }).first().click();
@@ -165,4 +184,50 @@ test('configura política de indisponibilidade e acessa menu mobile', async ({ p
     await page.getByRole('button', { name: 'Fechar menu' }).click();
     await expect(page.locator('.sidebar')).not.toBeInViewport();
   }
+});
+
+test('separa configurações do ministério e da conta em abas', async ({ page }) => {
+  await page.goto('/configuracoes');
+  await expect(page.getByRole('tab', { name: 'Ministério', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('heading', { name: 'Sobre o ministério' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Registro de indisponibilidades' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seu nome', exact: true })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Conta', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Conta', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('heading', { name: 'Seu nome', exact: true })).toBeVisible();
+  await expect(page.getByLabel('E-mail', { exact: true })).toHaveValue('gabriel@exemplo.com');
+  await expect(page.getByRole('heading', { name: 'Senha da sua conta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sobre o ministério' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Ministério', exact: true }).click();
+  await expect(page.getByLabel('Nome do ministério', { exact: true })).toBeVisible();
+});
+
+test('membro acessa apenas configurações pessoais e edita o próprio nome', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Perfil de demonstração').selectOption('u5');
+  await page.goto('/configuracoes');
+  await expect(page.getByRole('tab', { name: 'Conta', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Ministério', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Seu nome', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Nome do ministério', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Registro de indisponibilidades' })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole('button', { name: 'Salvar configurações' })).toHaveCount(0);
+  await page.getByLabel('Seu nome', { exact: true }).fill('Beatriz Silva');
+  await page.getByRole('button', { name: 'Salvar nome', exact: true }).click();
+  await expect(page.getByText('Nome atualizado com sucesso.', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Seu nome', { exact: true })).toHaveValue('Beatriz Silva');
+  await page.goto('/equipe');
+  await expect(
+    page.getByRole('heading', { name: 'Beatriz Silva (você)', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Editar membro' })).toHaveCount(0);
 });
