@@ -144,6 +144,7 @@ test('cria música e evento recorrente com repertório e observações', async (
     ),
   ).toBe(true);
   await page.getByLabel('Nome do evento').fill('Encontro especial');
+  await page.getByRole('checkbox', { name: 'Vocal', exact: true }).check();
   await page.getByLabel('Início', { exact: true }).fill('2027-05-02T18:00');
   await page.getByLabel('Término', { exact: true }).fill('2027-05-02T20:00');
   await page.getByLabel('Repetir', { exact: true }).selectOption('weekly');

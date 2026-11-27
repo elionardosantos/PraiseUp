@@ -42,6 +42,7 @@ beforeAll(async () => {
   `);
   await db.exec(readFileSync('supabase/migrations/202611270001_initial.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/202611270002_rename_super_user.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/202611270003_event_roles.sql', 'utf8'));
   await db.query('insert into private.super_users(user_id) values ($1)', [ids.super]);
   await asUser(
     ids.super,
@@ -92,6 +93,47 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => {
   await db?.close();
+});
+
+describe('funções necessárias do evento', () => {
+  it('persiste funções na criação e edição do evento', async () => {
+    const eventId = '40000000-0000-4000-a000-000000000099';
+    await asUser(ids.admin, 'select public.create_events($1::jsonb)', [
+      JSON.stringify([
+        {
+          id: eventId,
+          ministry_id: ids.m1,
+          title: 'Evento com funções',
+          starts_at: '2028-01-01T18:00:00Z',
+          ends_at: '2028-01-01T20:00:00Z',
+          song_ids: [],
+          role_ids: [ids.role1],
+        },
+      ]),
+    ]);
+    const result = await asUser(ids.admin, 'select role_ids from public.events where id = $1', [
+      eventId,
+    ]);
+    expect(result.rows[0]).toEqual({ role_ids: [ids.role1] });
+    await expect(
+      asUser(ids.admin, 'update public.events set role_ids = array[$1::uuid] where id = $2', [
+        ids.role2,
+        eventId,
+      ]),
+    ).rejects.toThrow('não pertence');
+    await expect(
+      asUser(
+        ids.admin,
+        'update public.events set role_ids = array[$1::uuid, $1::uuid] where id = $2',
+        [ids.role1, eventId],
+      ),
+    ).rejects.toThrow('repetidas');
+    await asUser(ids.admin, 'update public.events set role_ids = $1::uuid[] where id = $2', [
+      [],
+      eventId,
+    ]);
+    await asUser(ids.admin, 'select public.delete_event($1, false)', [eventId]);
+  });
 });
 
 describe('renomeação de Super Usuários', () => {
