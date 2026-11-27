@@ -57,8 +57,8 @@ O script cria tabelas, políticas RLS, triggers e funções transacionais. Não 
 Copie `.env.example` para `.env.local` e preencha:
 
 ```dotenv
-VITE_SUPABASE_URL=https://SEU_PROJECT_REF.supabase.co
-VITE_SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA
+SUPABASE_URL=https://SEU_PROJECT_REF.supabase.co
+SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA
 ```
 
 A chave pública pode ser a chave `anon` ou a chave publicável do projeto. **Nunca coloque `service_role` ou uma chave secreta no frontend.** Reinicie o Vite após alterar as variáveis.
