@@ -32,6 +32,7 @@ export type Event = {
   ends_at: string;
   notes: string;
   song_ids: string[];
+  role_ids?: string[];
   series_id: string | null;
 };
 export type Assignment = {

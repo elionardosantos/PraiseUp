@@ -81,6 +81,7 @@ type ModalState = {
   event?: Event;
   song?: Song;
   member?: Member;
+  roleId?: string;
 };
 type Run = (action: Action, message?: string) => Promise<boolean>;
 type Context = {
@@ -1332,6 +1333,10 @@ function Agenda({ ctx }: { ctx: Context }) {
 function EventDetails({ ctx, event }: { ctx: Context; event: Event }) {
   const navigate = useNavigate();
   const assignments = ctx.data.assignments.filter((a) => a.event_id === event.id);
+  const pendingRoles = (event.role_ids ?? [])
+    .filter((id) => !assignments.some((a) => a.role_id === id))
+    .map((id) => ctx.data.roles.find((r) => r.id === id))
+    .filter((role) => role !== undefined);
   const own = assignments.find((a) => a.user_id === ctx.identity.id);
   const [confirmDelete, setConfirmDelete] = useState(false);
   return (
@@ -1464,7 +1469,26 @@ function EventDetails({ ctx, event }: { ctx: Context; event: Event }) {
                 </div>
               );
             })}
-            {!assignments.length && (
+            {pendingRoles.map((role) => (
+              <div className="assignment-row" key={role.id}>
+                <Guitar size={24} />
+                <div className="grow">
+                  {ctx.admin ? (
+                    <button
+                      className="button ghost"
+                      onClick={() => ctx.open({ kind: 'assign', event, roleId: role.id })}
+                    >
+                      {role.name}
+                    </button>
+                  ) : (
+                    <strong>{role.name}</strong>
+                  )}
+                  <small>Aguardando membro</small>
+                </div>
+                <span className="badge pending">Pendente</span>
+              </div>
+            ))}
+            {!assignments.length && !pendingRoles.length && (
               <Empty
                 title="Vamos reunir a equipe?"
                 description="Adicione os membros por função para montar esta escala."
@@ -2296,13 +2320,13 @@ function Modal({
 function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close: () => void }) {
   const { kind, event, song, member } = modal;
   const [error, setError] = useState('');
-  const [roleIds, setRoleIds] = useState(member?.role_ids ?? ([] as string[]));
+  const [roleIds, setRoleIds] = useState(member?.role_ids ?? event?.role_ids ?? ([] as string[]));
   const [songIds, setSongIds] = useState(event?.song_ids ?? ([] as string[]));
   const [ministryIds, setMinistryIds] = useState([ctx.ministry.id]);
   const [targetMember, setTargetMember] = useState(
     ctx.me?.id ?? ctx.data.members.find((m) => m.ministry_id === ctx.ministry.id)?.id ?? '',
   );
-  const [selectedRole, setSelectedRole] = useState('');
+  const [selectedRole, setSelectedRole] = useState(modal.roleId ?? '');
   const [recurrence, setRecurrence] = useState('none');
   const [allDay, setAllDay] = useState(false);
   const roles = ctx.data.roles.filter((r) => r.ministry_id === ctx.ministry.id);
@@ -2375,6 +2399,8 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
         }
         case 'event': {
           textSchema.parse(value('title'));
+          if (!event && !roleIds.length)
+            throw new Error('Selecione pelo menos uma função para o evento.');
           validatePeriod(value('start'), value('end'));
           const base: Event = {
             id: event?.id ?? id(),
@@ -2384,6 +2410,7 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
             ends_at: new Date(value('end')).toISOString(),
             notes: value('notes'),
             song_ids: songIds,
+            role_ids: roleIds,
             series_id: event?.series_id ?? null,
           };
           if (event) action = { type: 'event', event: base };
@@ -2736,6 +2763,27 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
             )}
             {kind === 'event' && (
               <>
+                <div className="field">
+                  <span>Funções necessárias</span>
+                  <small>As funções ficarão pendentes até que um membro seja escalado.</small>
+                  <div className="checkbox-options">
+                    {roles.map((role) => (
+                      <label key={role.id}>
+                        <input
+                          type="checkbox"
+                          checked={roleIds.includes(role.id)}
+                          onChange={() => toggle(roleIds, role.id, setRoleIds)}
+                        />
+                        {role.name}
+                      </label>
+                    ))}
+                    {!roles.length && (
+                      <p className="muted">
+                        Cadastre as funções na tela Equipe antes de criar o evento.
+                      </p>
+                    )}
+                  </div>
+                </div>
                 <Field label="Observações">
                   <textarea
                     name="notes"

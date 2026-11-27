@@ -51,6 +51,16 @@ export function applyDemo(current: Data, action: Action, userId: string): Data {
     )
       throw new Error('Apenas administradores podem realizar esta ação.');
   };
+  const validateEventRoles = (event: Event) => {
+    if (
+      (event.role_ids ?? []).some(
+        (id) => !d.roles.some((r) => r.id === id && r.ministry_id === event.ministry_id),
+      )
+    )
+      throw new Error('Uma função selecionada não pertence ao ministério.');
+    if (new Set(event.role_ids ?? []).size !== (event.role_ids ?? []).length)
+      throw new Error('O evento não pode conter funções repetidas.');
+  };
   switch (action.type) {
     case 'ministry':
       superOnly();
@@ -208,6 +218,7 @@ export function applyDemo(current: Data, action: Action, userId: string): Data {
     case 'events':
       for (const e of action.events) {
         admin(e.ministry_id);
+        validateEventRoles(e);
         textSchema.parse(e.title);
         validatePeriod(e.starts_at, e.ends_at);
         d.events.push(e);
@@ -215,6 +226,7 @@ export function applyDemo(current: Data, action: Action, userId: string): Data {
       break;
     case 'event': {
       admin(action.event.ministry_id);
+      validateEventRoles(action.event);
       validatePeriod(action.event.starts_at, action.event.ends_at);
       const previous = d.events.find((e) => e.id === action.event.id);
       const rescheduled =
