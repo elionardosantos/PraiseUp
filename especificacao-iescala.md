@@ -1,4 +1,4 @@
-# Escalae — Especificação do aplicativo
+# iescala — Especificação do aplicativo
 
 ## Visão geral
 

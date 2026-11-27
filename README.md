@@ -1,4 +1,4 @@
-# Escalae
+# iescala
 
 Aplicativo web **mobile first** para gestão de equipes de louvor, feito com **React + TypeScript + Supabase**.
 
@@ -13,7 +13,7 @@ npm run dev
 
 Abra **http://localhost:5173**.
 
-**Sem variáveis de ambiente, o aplicativo inicia em modo de demonstração.** Inclui dois ministérios, membros, músicas e eventos de exemplo. As alterações são salvas no `localStorage` deste navegador. Não envia e-mails nem conecta ao banco nesse modo. Para reiniciar os exemplos, remova a chave `escalae.demo.v1` no armazenamento do navegador.
+**Sem variáveis de ambiente, o aplicativo inicia em modo de demonstração.** Inclui dois ministérios, membros, músicas e eventos de exemplo. As alterações são salvas no `localStorage` deste navegador. Não envia e-mails nem conecta ao banco nesse modo. Para reiniciar os exemplos, remova a chave `iescala.demo.v1` no armazenamento do navegador.
 
 Use o seletor **Perfil de demonstração**, no topo da tela, para alternar entre Administrador, Super Usuário, Membro e uma conta sem ministério. O perfil padrão continua sendo Administrador. O seletor existe **somente na demonstração**, nunca no ambiente autenticado real.
 
@@ -171,4 +171,4 @@ Execute `npm run build` e publique `dist` em uma hospedagem estática com HTTPS.
 
 Escala automática, notificações de alterações e lembretes, PWA/offline, recorrência mensal ou infinita, perfil pessoal editável, remoção/saída de membros, saída voluntária de ministérios, edição de toda uma série e transferências de e-mail não estão implementados. Antes do uso real, configure o Supabase, valide o SMTP e revise as políticas no ambiente de homologação.
 
-Veja também `especificacao-escalae.md` para a especificação funcional.
+Veja também `especificacao-iescala.md` para a especificação funcional.
