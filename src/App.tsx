@@ -99,7 +99,7 @@ function Brand({ light = false }: { light?: boolean }) {
         <span />
         <span />
       </span>
-      louvando<span className="brand-dot">.</span>
+      PraiseUp<span className="brand-dot">.</span>
     </div>
   );
 }
@@ -538,7 +538,7 @@ export default function App() {
           <footer className="page-footer">
             <span>Feito para quem serve com o coração.</span>
             <span>
-              louvando <Leaf size={12} />
+              PraiseUp <Leaf size={12} />
             </span>
           </footer>
         </main>
@@ -2060,7 +2060,7 @@ function Modal({
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
         <div className="modal-header">
           <div>
-            <span className="eyebrow">LOUVANDO · SUA EQUIPE EM SINTONIA</span>
+            <span className="eyebrow">PraiseUp · SUA EQUIPE EM SINTONIA</span>
             <h2 id={titleId}>{title}</h2>
           </div>
           <button className="icon-button" aria-label="Fechar" onClick={close}>
@@ -2736,13 +2736,13 @@ function Auth({ onDemo }: { onDemo: () => void }) {
       </section>
       <section className="auth-form">
         <div>
-          <span className="eyebrow">BEM-VINDO AO LOUVANDO</span>
+          <span className="eyebrow">BEM-VINDO AO PraiseUp</span>
           <h2>
             {sent
               ? 'Olhe sua caixa de entrada'
               : mode === 'recovery'
                 ? 'Esqueceu sua senha?'
-                : 'Entre no louvando'}
+                : 'Entre no PraiseUp'}
           </h2>
           <p>
             {sent
