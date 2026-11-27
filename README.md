@@ -1,4 +1,4 @@
-# iescala
+# PraiseUp
 
 Aplicativo web **mobile first** para gestão de equipes de louvor, feito com **React + TypeScript + Supabase**.
 

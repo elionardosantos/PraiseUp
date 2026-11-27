@@ -1,4 +1,4 @@
-# iescala — Especificação do aplicativo
+# PraiseUp — Especificação do aplicativo
 
 ## Visão geral
 
