@@ -32,6 +32,7 @@ import {
   LogOut,
   Menu,
   Music2,
+  Pencil,
   Plus,
   Search,
   Settings2,
@@ -1568,46 +1569,50 @@ function Team({ ctx }: { ctx: Context }) {
           ))}
         </select>
       </div>
-      <div className="members-grid">
+      <ul className="members-list" aria-label="Membros da equipe">
         {members.map((m, i) => (
-          <article className="member-card" key={m.id}>
-            <div className="member-top">
-              <Avatar name={m.name} index={i} />
-              {m.permission === 'admin' && (
-                <span className="admin-tag">
-                  <ShieldCheck size={12} />
-                  Admin
-                </span>
-              )}
+          <li className="member-row" key={m.id}>
+            <Avatar name={m.name} index={i} />
+            <div className="member-info">
+              <div className="member-name">
+                <h3>
+                  {m.name}
+                  {m.user_id === ctx.identity.id && <small> (você)</small>}
+                </h3>
+                {m.permission === 'admin' && (
+                  <span className="admin-tag">
+                    <ShieldCheck size={12} />
+                    Admin
+                  </span>
+                )}
+              </div>
+              <p>{m.email}</p>
             </div>
-            <h3>
-              {m.name}
-              {m.user_id === ctx.identity.id && <small> (você)</small>}
-            </h3>
-            <p>{m.email}</p>
             <div className="role-tags">
               {m.role_ids.map((id) => (
                 <span key={id}>{roles.find((r) => r.id === id)?.name}</span>
               ))}
               {!m.role_ids.length && <span className="muted">Sem função atribuída</span>}
             </div>
-            <div className="member-footer">
+            <div className="member-actions">
               <span className={`member-status ${m.user_id ? 'joined' : ''}`}>
                 <i />
                 {m.user_id ? 'Conta vinculada' : 'Aguardando cadastro'}
               </span>
               {ctx.admin && (
                 <button
-                  className="text-button"
+                  className="icon-button"
+                  aria-label="Editar membro"
+                  title="Editar membro"
                   onClick={() => ctx.open({ kind: 'member', member: m })}
                 >
-                  Editar membro <ArrowRight size={13} />
+                  <Pencil size={17} />
                 </button>
               )}
             </div>
-          </article>
+          </li>
         ))}
-      </div>
+      </ul>
       {!members.length && (
         <Empty
           title="Nenhum membro encontrado"
