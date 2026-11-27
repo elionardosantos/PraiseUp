@@ -1924,7 +1924,7 @@ function AvailabilityPage({ ctx }: { ctx: Context }) {
   );
 }
 function SettingsPage({ ctx, demo }: { ctx: Context; demo: boolean }) {
-  const [tab, setTab] = useState<'ministry' | 'account'>(ctx.admin ? 'ministry' : 'account');
+  const [tab, setTab] = useState<'ministry' | 'account'>('account');
   const [selfAvailability, setSelfAvailability] = useState(ctx.ministry.self_availability);
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [emailBusy, setEmailBusy] = useState(false);
@@ -1944,6 +1944,16 @@ function SettingsPage({ ctx, demo }: { ctx: Context; demo: boolean }) {
       />
       <div className="toolbar">
         <div className="tabs" role="tablist" aria-label="Configurações">
+          <button
+            id="account-tab"
+            role="tab"
+            aria-selected={!ctx.admin || tab === 'account'}
+            aria-controls="account-settings"
+            className={!ctx.admin || tab === 'account' ? 'active' : ''}
+            onClick={() => setTab('account')}
+          >
+            Conta
+          </button>
           {ctx.admin && (
             <button
               id="ministry-tab"
@@ -1956,16 +1966,6 @@ function SettingsPage({ ctx, demo }: { ctx: Context; demo: boolean }) {
               Ministério
             </button>
           )}
-          <button
-            id="account-tab"
-            role="tab"
-            aria-selected={!ctx.admin || tab === 'account'}
-            aria-controls="account-settings"
-            className={!ctx.admin || tab === 'account' ? 'active' : ''}
-            onClick={() => setTab('account')}
-          >
-            Conta
-          </button>
         </div>
       </div>
       {(!ctx.admin || tab === 'account') && (

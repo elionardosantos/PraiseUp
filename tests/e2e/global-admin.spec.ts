@@ -47,6 +47,7 @@ test('Super Usuário cria e exclui ministério com confirmação sem apagar os d
   await card.getByRole('button', { name: 'Acessar', exact: true }).click();
   await expect(page.locator('.ministry-button')).toContainText('Ministério de teste');
   await page.goto('/configuracoes');
+  await page.getByRole('tab', { name: 'Ministério', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Salvar configurações' })).toBeVisible();
   await page.goto('/gestao');
   await page

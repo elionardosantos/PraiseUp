@@ -205,9 +205,11 @@ test('registra indisponibilidade em vários ministérios', async ({ page }) => {
 
 test('configura política de indisponibilidade e acessa menu mobile', async ({ page }, testInfo) => {
   await page.goto('/configuracoes');
+  await page.getByRole('tab', { name: 'Ministério', exact: true }).click();
   await page.getByRole('radio', { name: 'Somente administradores' }).check();
   await page.getByRole('button', { name: 'Salvar configurações' }).click();
   await page.reload();
+  await page.getByRole('tab', { name: 'Ministério', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Somente administradores' })).toBeChecked();
   if (testInfo.project.name === 'mobile') {
     await page.getByRole('button', { name: 'Abrir menu' }).click();
@@ -219,14 +221,10 @@ test('configura política de indisponibilidade e acessa menu mobile', async ({ p
 
 test('separa configurações do ministério e da conta em abas', async ({ page }) => {
   await page.goto('/configuracoes');
-  await expect(page.getByRole('tab', { name: 'Ministério', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(page.getByRole('heading', { name: 'Sobre o ministério' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Registro de indisponibilidades' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Seu nome', exact: true })).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Conta', exact: true }).click();
+  await expect(page.getByRole('tablist', { name: 'Configurações' }).getByRole('tab')).toHaveText([
+    'Conta',
+    'Ministério',
+  ]);
   await expect(page.getByRole('tab', { name: 'Conta', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -236,6 +234,9 @@ test('separa configurações do ministério e da conta em abas', async ({ page }
   await expect(page.getByRole('heading', { name: 'Senha da sua conta' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sobre o ministério' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Ministério', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sobre o ministério' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Registro de indisponibilidades' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Seu nome', exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Nome do ministério', { exact: true })).toBeVisible();
 });
 

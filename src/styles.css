@@ -1745,6 +1745,9 @@ select {
 .settings-form {
   max-width: 760px;
 }
+#account-settings > .settings-form + .settings-form {
+  margin-top: 22px;
+}
 .settings-form > .panel {
   margin-bottom: 22px;
 }
