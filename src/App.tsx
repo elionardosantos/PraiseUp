@@ -47,6 +47,7 @@ import type { Attendance, Data, Event, Identity, Member, Ministry, Song } from '
 import { supabase } from './lib/supabase';
 import { needsPasswordSetup } from './lib/auth';
 import { randomUUID } from './lib/id';
+import { allDayEnd, availabilityPeriods } from './lib/availability';
 import PasswordForm from './PasswordForm';
 import { demoIdentity, demoProfiles, makeDemo } from './lib/demo';
 import { applyDemo, loadData, persistAction, scopeDemoData, type Action } from './lib/data';
@@ -310,7 +311,9 @@ export default function App() {
   const ministry = data.ministries.find((m) => m.id === activeId) ?? data.ministries[0];
   const me = data.members.find((m) => m.ministry_id === ministry?.id && m.user_id === identity.id);
   const profileName =
-    me?.name || data.super_users.find((user) => user.user_id === identity.id)?.name || identity.name;
+    me?.name ||
+    data.super_users.find((user) => user.user_id === identity.id)?.name ||
+    identity.name;
   const selectMinistry = (id: string) => {
     setActiveId(id);
     localStorage.setItem('iescala.active', id);
@@ -1854,6 +1857,7 @@ function AvailabilityPage({ ctx }: { ctx: Context }) {
       <div className="availability-list">
         {entries.map((a) => {
           const member = ctx.data.members.find((m) => m.id === a.member_id);
+          const dayEnd = allDayEnd(a.starts_at, a.ends_at);
           return (
             <div className="availability-card" key={a.id}>
               <span className="availability-icon">
@@ -1862,8 +1866,23 @@ function AvailabilityPage({ ctx }: { ctx: Context }) {
               <div className="grow">
                 <strong>{member?.name}</strong>
                 <p>
-                  {dateLabel(a.starts_at)} às {timeLabel(a.starts_at)} <ArrowRight size={12} />{' '}
-                  {dateLabel(a.ends_at)} às {timeLabel(a.ends_at)}
+                  {dayEnd ? (
+                    <>
+                      {dateLabel(a.starts_at)}
+                      {dayEnd.getTime() !== new Date(a.starts_at).getTime() && (
+                        <>
+                          {' '}
+                          <ArrowRight size={12} /> {dateLabel(dayEnd.toISOString())}
+                        </>
+                      )}
+                      {' · Dia inteiro'}
+                    </>
+                  ) : (
+                    <>
+                      {dateLabel(a.starts_at)} às {timeLabel(a.starts_at)} <ArrowRight size={12} />{' '}
+                      {dateLabel(a.ends_at)} às {timeLabel(a.ends_at)}
+                    </>
+                  )}
                 </p>
                 {a.reason && <small>{a.reason}</small>}
               </div>
@@ -2272,6 +2291,7 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
   );
   const [selectedRole, setSelectedRole] = useState('');
   const [recurrence, setRecurrence] = useState('none');
+  const [allDay, setAllDay] = useState(false);
   const roles = ctx.data.roles.filter((r) => r.ministry_id === ctx.ministry.id);
   const songs = ctx.data.songs.filter((s) => s.ministry_id === ctx.ministry.id);
   const members = ctx.data.members.filter((m) => m.ministry_id === ctx.ministry.id);
@@ -2280,6 +2300,8 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
   tomorrow.setHours(18, 0, 0, 0);
   const end = new Date(tomorrow);
   end.setHours(20);
+  const [availabilityStart, setAvailabilityStart] = useState(() => localInput(tomorrow));
+  const [availabilityEnd, setAvailabilityEnd] = useState(() => localInput(end));
   const title = {
     event: event ? 'Editar evento' : 'Novo encontro',
     song: song ? 'Editar música' : 'Adicionar música',
@@ -2395,29 +2417,38 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
           break;
         }
         case 'availability': {
-          validatePeriod(value('start'), value('end'));
+          const periods = availabilityPeriods(
+            value('start'),
+            value('end'),
+            allDay,
+            recurrence,
+            recurrence === 'none' ? 1 : Number(value('count')),
+          );
           const target = members.find((m) => m.id === targetMember);
           if (!target) throw new Error('Selecione o membro.');
           const isSelf = target.user_id === ctx.identity.id;
           const selected = isSelf ? ministryIds : [ctx.ministry.id];
           if (!selected.length) throw new Error('Selecione pelo menos um ministério.');
+          if (selected.length * periods.length > 100)
+            throw new Error(
+              'Registre no máximo 100 períodos por vez, somando os ministérios selecionados.',
+            );
           action = {
             type: 'availability',
-            entries: selected.map((ministryId) => {
+            entries: selected.flatMap((ministryId) => {
               const m = isSelf
                 ? ctx.data.members.find(
                     (m) => m.ministry_id === ministryId && m.user_id === ctx.identity.id,
                   )
                 : target;
               if (!m) throw new Error('Vínculo não encontrado.');
-              return {
+              return periods.map((period) => ({
                 id: id(),
                 ministry_id: ministryId,
                 member_id: m.id,
-                starts_at: new Date(value('start')).toISOString(),
-                ends_at: new Date(value('end')).toISOString(),
+                ...period,
                 reason: value('reason'),
-              };
+              }));
             }),
           };
           break;
@@ -2605,52 +2636,93 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
                 </select>
               </Field>
             )}
+            {kind === 'availability' && (
+              <div className="field checkbox-options">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={allDay}
+                    onChange={(e) => setAllDay(e.target.checked)}
+                  />
+                  Dia inteiro
+                </label>
+              </div>
+            )}
             <div className="form-grid">
               <Field label="Início">
                 <input
                   name="start"
-                  type="datetime-local"
+                  type={kind === 'availability' && allDay ? 'date' : 'datetime-local'}
                   required
+                  {...(kind === 'availability'
+                    ? {
+                        value: allDay ? availabilityStart.slice(0, 10) : availabilityStart,
+                        onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                          setAvailabilityStart(
+                            allDay
+                              ? `${e.target.value}T${availabilityStart.slice(11)}`
+                              : e.target.value,
+                          ),
+                      }
+                    : {})}
                   defaultValue={
-                    event ? localInput(new Date(event.starts_at)) : localInput(tomorrow)
+                    kind === 'availability'
+                      ? undefined
+                      : event
+                        ? localInput(new Date(event.starts_at))
+                        : localInput(tomorrow)
                   }
                 />
               </Field>
               <Field label="Término">
                 <input
                   name="end"
-                  type="datetime-local"
+                  type={kind === 'availability' && allDay ? 'date' : 'datetime-local'}
                   required
-                  defaultValue={event ? localInput(new Date(event.ends_at)) : localInput(end)}
+                  {...(kind === 'availability'
+                    ? {
+                        value: allDay ? availabilityEnd.slice(0, 10) : availabilityEnd,
+                        onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                          setAvailabilityEnd(
+                            allDay
+                              ? `${e.target.value}T${availabilityEnd.slice(11)}`
+                              : e.target.value,
+                          ),
+                      }
+                    : {})}
+                  defaultValue={
+                    kind === 'availability'
+                      ? undefined
+                      : event
+                        ? localInput(new Date(event.ends_at))
+                        : localInput(end)
+                  }
                 />
               </Field>
             </div>
+            {(kind === 'event' || kind === 'availability') && !event && (
+              <div className="form-grid">
+                <Field label="Repetir">
+                  <select value={recurrence} onChange={(e) => setRecurrence(e.target.value)}>
+                    <option value="none">Não repetir</option>
+                    <option value="daily">Diariamente</option>
+                    <option value="weekly">Semanalmente</option>
+                    <option value="biweekly">A cada duas semanas</option>
+                  </select>
+                </Field>
+                {recurrence !== 'none' && (
+                  <Field
+                    label={
+                      kind === 'availability' ? 'Número de ocorrências' : 'Número de encontros'
+                    }
+                  >
+                    <input name="count" type="number" defaultValue={4} min={2} max={52} required />
+                  </Field>
+                )}
+              </div>
+            )}
             {kind === 'event' && (
               <>
-                {!event && (
-                  <div className="form-grid">
-                    <Field label="Repetir">
-                      <select value={recurrence} onChange={(e) => setRecurrence(e.target.value)}>
-                        <option value="none">Não repetir</option>
-                        <option value="daily">Diariamente</option>
-                        <option value="weekly">Semanalmente</option>
-                        <option value="biweekly">A cada duas semanas</option>
-                      </select>
-                    </Field>
-                    {recurrence !== 'none' && (
-                      <Field label="Número de encontros">
-                        <input
-                          name="count"
-                          type="number"
-                          defaultValue={4}
-                          min={2}
-                          max={52}
-                          required
-                        />
-                      </Field>
-                    )}
-                  </div>
-                )}
                 <Field label="Observações">
                   <textarea
                     name="notes"
