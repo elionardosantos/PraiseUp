@@ -1,4 +1,4 @@
--- Escalae: ministérios isolados, convites, disponibilidade privada e escalas.
+-- iescala: ministérios isolados, convites, disponibilidade privada e escalas.
 create schema if not exists extensions;
 create extension if not exists btree_gist with schema extensions;
 create schema if not exists private;

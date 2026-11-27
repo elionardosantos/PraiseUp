@@ -146,7 +146,7 @@ test('registra indisponibilidade em vários ministérios', async ({ page }) => {
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByText('Viagem em família', { exact: true })).toBeVisible();
   const ministries = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('escalae.demo.v1')!).availability.map(
+    JSON.parse(localStorage.getItem('iescala.demo.v1')!).availability.map(
       (a: { ministry_id: string }) => a.ministry_id,
     ),
   );

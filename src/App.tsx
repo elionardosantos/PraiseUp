@@ -57,7 +57,7 @@ import {
   validatePeriod,
 } from './lib/rules';
 
-const demoKey = 'escalae.demo.v1';
+const demoKey = 'iescala.demo.v1';
 const nav = [
   { to: '/', label: 'Visão geral', icon: LayoutDashboard },
   { to: '/agenda', label: 'Agenda', icon: CalendarDays },
@@ -97,7 +97,7 @@ function Brand({ light = false }: { light?: boolean }) {
         <span />
         <span />
       </span>
-      escalae<span className="brand-dot">.</span>
+      iescala<span className="brand-dot">.</span>
     </div>
   );
 }
@@ -163,9 +163,9 @@ export default function App() {
   const [authReady, setAuthReady] = useState(!supabase);
   const [demo, setDemo] = useState(!supabase);
   const [demoProfile, setDemoProfile] = useState(
-    () => localStorage.getItem('escalae.demo.profile') ?? demoIdentity.id,
+    () => localStorage.getItem('iescala.demo.profile') ?? demoIdentity.id,
   );
-  const [activeId, setActiveId] = useState(() => localStorage.getItem('escalae.active') ?? '');
+  const [activeId, setActiveId] = useState(() => localStorage.getItem('iescala.active') ?? '');
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toast, setToast] = useState<{ message: string; error: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -271,7 +271,7 @@ export default function App() {
   const me = data.members.find((m) => m.ministry_id === ministry?.id && m.user_id === identity.id);
   const selectMinistry = (id: string) => {
     setActiveId(id);
-    localStorage.setItem('escalae.active', id);
+    localStorage.setItem('iescala.active', id);
     setSwitcher(false);
     navigate('/');
   };
@@ -283,7 +283,7 @@ export default function App() {
   const changeDemoProfile = (id: string) => {
     if (!demoProfiles.some((p) => p.id === id)) return;
     setDemoProfile(id);
-    localStorage.setItem('escalae.demo.profile', id);
+    localStorage.setItem('iescala.demo.profile', id);
     setModal(null);
     setToast(null);
     setSwitcher(false);
@@ -500,7 +500,7 @@ export default function App() {
           <footer className="page-footer">
             <span>Feito para quem serve com o coração.</span>
             <span>
-              escalae <Leaf size={12} />
+              iescala <Leaf size={12} />
             </span>
           </footer>
         </main>
@@ -2004,7 +2004,7 @@ function Modal({
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
         <div className="modal-header">
           <div>
-            <span className="eyebrow">ESCALAE · SUA EQUIPE EM SINTONIA</span>
+            <span className="eyebrow">IESCALA · SUA EQUIPE EM SINTONIA</span>
             <h2 id={titleId}>{title}</h2>
           </div>
           <button className="icon-button" aria-label="Fechar" onClick={close}>
@@ -2663,7 +2663,7 @@ function Auth({ onDemo }: { onDemo: () => void }) {
       </section>
       <section className="auth-form">
         <div>
-          <span className="eyebrow">BEM-VINDO AO ESCALAE</span>
+          <span className="eyebrow">BEM-VINDO AO IESCALA</span>
           <h2>{sent ? 'Olhe sua caixa de entrada' : 'Vamos fazer parte?'}</h2>
           <p>
             {sent
