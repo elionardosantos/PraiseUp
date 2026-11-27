@@ -42,7 +42,7 @@ Use o seletor **Perfil de demonstração**, no topo da tela, para alternar entre
 
 ### 1. Banco de dados
 
-Crie um projeto Supabase. Em um **projeto novo**, execute os arquivos de `supabase/migrations` no SQL Editor, em ordem: `202611270001_initial.sql` e `202611270002_super_users.sql`. Se o projeto já recebeu a primeira migração, execute **somente a segunda**, sem recriar o banco. Como alternativa, use a CLI:
+Crie um projeto Supabase e execute `supabase/migrations/202611270001_initial.sql` no SQL Editor. Como alternativa, use a CLI:
 
 ```sh
 npx supabase login

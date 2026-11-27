@@ -1,4 +1,4 @@
--- Execute manually in the Supabase SQL Editor AFTER both migrations.
+-- Execute manually in the Supabase SQL Editor AFTER the initial migration.
 -- Replace the email below with the verified account that will own the system.
 -- This file is intentionally outside migrations and cannot be called by the app.
 do $$
