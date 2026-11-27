@@ -136,10 +136,41 @@ test('adiciona membro com função e monta escala', async ({ page }) => {
   await expect(page.getByText('Mariana Teste', { exact: true })).toBeVisible();
 });
 
+test('exibe equipe em lista e mantém busca e filtro por função', async ({ page }) => {
+  await page.goto('/equipe');
+  const list = page.getByRole('list', { name: 'Membros da equipe' });
+  await expect(list).toBeVisible();
+  await expect(page.locator('.member-card')).toHaveCount(0);
+  const rows = list.getByRole('listitem');
+  expect(await rows.count()).toBeGreaterThan(1);
+  const bounds = await rows.evaluateAll((items) =>
+    items.map((item) => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
+  for (let i = 1; i < bounds.length; i++) {
+    expect(bounds[i].x).toBe(bounds[0].x);
+    expect(bounds[i].width).toBe(bounds[0].width);
+    expect(bounds[i].y).toBeGreaterThanOrEqual(bounds[i - 1].y + bounds[i - 1].height);
+  }
+  await page.getByRole('textbox', { name: 'Buscar por nome ou e-mail…' }).fill('Ana Carolina');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Ana Carolina');
+  await page.getByRole('textbox', { name: 'Buscar por nome ou e-mail…' }).clear();
+  await page.getByLabel('Filtrar por função').selectOption('r1');
+  for (const row of await rows.all()) {
+    await expect(row.locator('.role-tags')).toContainText('Vocal');
+  }
+});
+
 test('administrador renomeia membro e mantém o nome após recarregar', async ({ page }) => {
   await page.goto('/equipe');
-  const card = page.locator('.member-card').filter({ hasText: 'Ana Carolina' });
-  await card.getByRole('button', { name: 'Editar membro' }).click();
+  const row = page
+    .getByRole('list', { name: 'Membros da equipe' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Ana Carolina' });
+  await row.getByRole('button', { name: 'Editar membro' }).click();
   await page.getByLabel('Nome completo').fill('Ana Carolina Silva');
   await expect(page.getByLabel('E-mail', { exact: true })).toHaveAttribute('readonly', '');
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
