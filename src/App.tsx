@@ -44,6 +44,8 @@ import {
 import type { Session } from '@supabase/supabase-js';
 import type { Attendance, Data, Event, Identity, Member, Ministry, Song } from './types';
 import { supabase } from './lib/supabase';
+import { needsPasswordSetup } from './lib/auth';
+import PasswordForm from './PasswordForm';
 import { demoIdentity, demoProfiles, makeDemo } from './lib/demo';
 import { applyDemo, loadData, persistAction, scopeDemoData, type Action } from './lib/data';
 import {
@@ -160,6 +162,11 @@ function errorMessage(error: unknown) {
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
+  const [passwordRecovery, setPasswordRecovery] = useState(
+    () =>
+      new URLSearchParams(window.location.search).get('auth') === 'recovery' ||
+      new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery',
+  );
   const [authReady, setAuthReady] = useState(!supabase);
   const [demo, setDemo] = useState(!supabase);
   const [demoProfile, setDemoProfile] = useState(
@@ -189,7 +196,9 @@ export default function App() {
       setSession(data.session);
       setAuthReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
+      if (event === 'SIGNED_OUT') setPasswordRecovery(false);
       setSession(next);
       setAuthReady(true);
     });
@@ -250,6 +259,35 @@ export default function App() {
   };
   if (!authReady) return <Loading />;
   if (!demo && !session) return <Auth onDemo={() => setDemo(true)} />;
+  if (!demo && session && (passwordRecovery || needsPasswordSetup(session.user)))
+    return (
+      <div className="auth-page">
+        <section className="auth-story">
+          <Brand light />
+        </section>
+        <section className="auth-form">
+          <div>
+            <span className="eyebrow">SUA CONTA</span>
+            <h2>{passwordRecovery ? 'Redefinir senha' : 'Quer criar uma senha?'}</h2>
+            <p>
+              {passwordRecovery
+                ? 'Escolha uma nova senha para acessar sua conta.'
+                : 'É opcional. Você pode continuar entrando apenas pelo link enviado por e-mail.'}
+            </p>
+            <PasswordForm
+              onComplete={() => {
+                setPasswordRecovery(false);
+                navigate('/', { replace: true });
+              }}
+              onSkip={passwordRecovery ? undefined : () => navigate('/', { replace: true })}
+            />
+            <button className="button ghost full" onClick={() => supabase?.auth.signOut()}>
+              Sair da conta
+            </button>
+          </div>
+        </section>
+      </div>
+    );
   if (query.isPending) return <Loading />;
   if (query.isError || !query.data)
     return (
@@ -479,7 +517,7 @@ export default function App() {
           ) : page === 'disponibilidade' ? (
             <AvailabilityPage ctx={ctx} />
           ) : page === 'configuracoes' ? (
-            <SettingsPage ctx={ctx} />
+            <SettingsPage ctx={ctx} demo={demo} />
           ) : page === 'eventos' ? (
             selectedEvent ? (
               <EventDetails ctx={ctx} event={selectedEvent} />
@@ -1830,8 +1868,9 @@ function AvailabilityPage({ ctx }: { ctx: Context }) {
     </>
   );
 }
-function SettingsPage({ ctx }: { ctx: Context }) {
+function SettingsPage({ ctx, demo }: { ctx: Context; demo: boolean }) {
   const [selfAvailability, setSelfAvailability] = useState(ctx.ministry.self_availability);
+  const [passwordSaved, setPasswordSaved] = useState(false);
   useEffect(() => setSelfAvailability(ctx.ministry.self_availability), [ctx.ministry]);
   return (
     <>
@@ -1840,6 +1879,23 @@ function SettingsPage({ ctx }: { ctx: Context }) {
         title="Configurações"
         description="Um espaço independente, com as regras do seu ministério."
       />
+      {!demo && (
+        <section className="panel settings-form">
+          <div className="section-heading">
+            <h2>Senha da sua conta</h2>
+            <ShieldCheck size={20} />
+          </div>
+          <p className="muted">
+            Cadastre ou altere sua senha. Você também pode continuar entrando por link.
+          </p>
+          {passwordSaved && (
+            <p className="notice" role="status">
+              Senha salva com sucesso.
+            </p>
+          )}
+          <PasswordForm onComplete={() => setPasswordSaved(true)} />
+        </section>
+      )}
       <form
         className="settings-form"
         key={ctx.ministry.id}
@@ -2624,26 +2680,43 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
 
 function Auth({ onDemo }: { onDemo: () => void }) {
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<'link' | 'password' | 'recovery'>('link');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError('');
     setBusy(true);
     try {
-      emailSchema.parse(email);
-      const result = await supabase!.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: window.location.origin },
-      });
+      const address = email.trim();
+      emailSchema.parse(address);
+      const result =
+        mode === 'password'
+          ? await supabase!.auth.signInWithPassword({ email: address, password })
+          : mode === 'recovery'
+            ? await supabase!.auth.resetPasswordForEmail(address, {
+                redirectTo: `${window.location.origin}/?auth=recovery`,
+              })
+            : await supabase!.auth.signInWithOtp({
+                email: address,
+                options: { emailRedirectTo: window.location.origin },
+              });
       if (result.error) throw result.error;
-      setSent(true);
+      if (mode !== 'password') setSent(true);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
+  };
+  const changeMode = (next: typeof mode) => {
+    setMode(next);
+    setPassword('');
+    setError('');
+    setSent(false);
   };
   return (
     <div className="auth-page">
@@ -2664,11 +2737,23 @@ function Auth({ onDemo }: { onDemo: () => void }) {
       <section className="auth-form">
         <div>
           <span className="eyebrow">BEM-VINDO AO IESCALA</span>
-          <h2>{sent ? 'Olhe sua caixa de entrada' : 'Vamos fazer parte?'}</h2>
+          <h2>
+            {sent
+              ? 'Olhe sua caixa de entrada'
+              : mode === 'recovery'
+                ? 'Esqueceu sua senha?'
+                : 'Entre no iEscala'}
+          </h2>
           <p>
             {sent
-              ? `Enviamos um link de acesso para ${email}. Confira também a pasta de spam.`
-              : 'Entre ou crie sua conta com seu e-mail. Sem precisar lembrar de mais uma senha.'}
+              ? mode === 'recovery'
+                ? `Se houver uma conta para ${email}, você receberá um link para redefinir sua senha. Confira também a pasta de spam.`
+                : `Enviamos um link de acesso para ${email}. Confira também a pasta de spam.`
+              : mode === 'password'
+                ? 'Use seu e-mail e sua senha para entrar.'
+                : mode === 'recovery'
+                  ? 'Informe seu e-mail para receber um link de redefinição.'
+                  : 'Entre ou crie sua conta com um link por e-mail. Criar uma senha é opcional.'}
           </p>
           {!sent ? (
             <form onSubmit={submit}>
@@ -2680,8 +2765,21 @@ function Auth({ onDemo }: { onDemo: () => void }) {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   placeholder="voce@exemplo.com"
+                  disabled={busy}
                 />
               </Field>
+              {mode === 'password' && (
+                <Field label="Senha">
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={busy}
+                  />
+                </Field>
+              )}
               {error && (
                 <p className="form-error" role="alert">
                   {error}
@@ -2692,14 +2790,50 @@ function Auth({ onDemo }: { onDemo: () => void }) {
                   <LoaderCircle className="spin" size={18} />
                 ) : (
                   <>
-                    Receber link de acesso <ArrowRight size={17} />
+                    {mode === 'password'
+                      ? 'Entrar com senha'
+                      : mode === 'recovery'
+                        ? 'Enviar link de redefinição'
+                        : 'Receber link de acesso'}{' '}
+                    <ArrowRight size={17} />
                   </>
                 )}
               </button>
             </form>
           ) : (
-            <button className="button outlined full" onClick={() => setSent(false)}>
+            <button
+              className="button outlined full"
+              onClick={() => {
+                setSent(false);
+                setError('');
+              }}
+            >
               Usar outro e-mail
+            </button>
+          )}
+          <button
+            className="button ghost full"
+            disabled={busy}
+            onClick={() => changeMode(mode === 'password' ? 'link' : 'password')}
+          >
+            {mode === 'password' ? 'Entrar com link por e-mail' : 'Entrar com senha'}
+          </button>
+          {mode === 'password' && !sent && (
+            <button
+              className="button ghost full"
+              disabled={busy}
+              onClick={() => changeMode('recovery')}
+            >
+              Esqueci minha senha
+            </button>
+          )}
+          {mode === 'recovery' && (
+            <button
+              className="button ghost full"
+              disabled={busy}
+              onClick={() => changeMode('link')}
+            >
+              Entrar com link por e-mail
             </button>
           )}
           <div className="auth-divider">
