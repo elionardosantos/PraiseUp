@@ -99,7 +99,7 @@ function Brand({ light = false }: { light?: boolean }) {
         <span />
         <span />
       </span>
-      iescala<span className="brand-dot">.</span>
+      louvando<span className="brand-dot">.</span>
     </div>
   );
 }
@@ -538,7 +538,7 @@ export default function App() {
           <footer className="page-footer">
             <span>Feito para quem serve com o coração.</span>
             <span>
-              iescala <Leaf size={12} />
+              louvando <Leaf size={12} />
             </span>
           </footer>
         </main>
@@ -2060,7 +2060,7 @@ function Modal({
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
         <div className="modal-header">
           <div>
-            <span className="eyebrow">IESCALA · SUA EQUIPE EM SINTONIA</span>
+            <span className="eyebrow">LOUVANDO · SUA EQUIPE EM SINTONIA</span>
             <h2 id={titleId}>{title}</h2>
           </div>
           <button className="icon-button" aria-label="Fechar" onClick={close}>
@@ -2736,13 +2736,13 @@ function Auth({ onDemo }: { onDemo: () => void }) {
       </section>
       <section className="auth-form">
         <div>
-          <span className="eyebrow">BEM-VINDO AO IESCALA</span>
+          <span className="eyebrow">BEM-VINDO AO LOUVANDO</span>
           <h2>
             {sent
               ? 'Olhe sua caixa de entrada'
               : mode === 'recovery'
                 ? 'Esqueceu sua senha?'
-                : 'Entre no iEscala'}
+                : 'Entre no louvando'}
           </h2>
           <p>
             {sent

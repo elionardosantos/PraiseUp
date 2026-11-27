@@ -26,27 +26,27 @@ enable_signup = true
 enable_confirmations = true
 
 [auth.email.template.confirmation]
-subject = "Confirme seu e-mail no iEscala"
+subject = "Confirme seu e-mail no louvando"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.magic_link]
-subject = "Seu link de acesso ao iEscala"
+subject = "Seu link de acesso ao louvando"
 content_path = "./supabase/templates/magic-link.html"
 
 [auth.email.template.invite]
-subject = "Você recebeu um convite para o iEscala"
+subject = "Você recebeu um convite para o louvando"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.recovery]
-subject = "Redefina sua senha no iEscala"
+subject = "Redefina sua senha no louvando"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.email_change]
-subject = "Confirme a alteração do seu e-mail no iEscala"
+subject = "Confirme a alteração do seu e-mail no louvando"
 content_path = "./supabase/templates/email-change.html"
 
 [auth.email.template.reauthentication]
-subject = "Confirme sua identidade no iEscala"
+subject = "Confirme sua identidade no louvando"
 content_path = "./supabase/templates/reauthentication.html"
 
 [functions.invite-member]
