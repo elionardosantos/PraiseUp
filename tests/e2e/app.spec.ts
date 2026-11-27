@@ -1,6 +1,33 @@
 import { expect, test } from '@playwright/test';
 import { makeDemo } from '../../src/lib/demo';
 
+for (const { profile, canSeeAdmins } of [
+  { profile: 'demo-user', canSeeAdmins: true },
+  { profile: 'u5', canSeeAdmins: false },
+]) {
+  test(`identificação de administradores para ${canSeeAdmins ? 'administrador' : 'membro'}`, async ({ page }) => {
+    await page.addInitScript((id) => {
+      localStorage.setItem('iescala.demo.profile', id);
+      localStorage.setItem('iescala.active', 'm1');
+    }, profile);
+    await page.goto('/equipe');
+    await expect(page.locator('.auth-page, .app-shell')).toBeVisible();
+    const explore = page.getByRole('button', { name: 'Explorar demonstração' });
+    if (await explore.isVisible()) {
+      await explore.click();
+      const menu = page.getByRole('button', { name: 'Abrir menu' });
+      if (await menu.isVisible()) await menu.click();
+      await page.locator('.main-nav').getByRole('link', { name: 'Equipe', exact: true }).click();
+    }
+    await expect(page.getByRole('list', { name: 'Membros da equipe' })).toBeVisible();
+    if (canSeeAdmins) {
+      await expect(page.locator('.admin-tag').first()).toHaveText('Admin');
+    } else {
+      await expect(page.locator('.admin-tag')).toHaveCount(0);
+    }
+  });
+}
+
 test('exibe na sidebar o nome cadastrado no ministério em vez do nome da autenticação', async ({ page }) => {
   const data = makeDemo();
   const member = data.members.find((m) => m.ministry_id === 'm1' && m.user_id === 'demo-user')!;

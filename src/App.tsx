@@ -1630,7 +1630,7 @@ function Team({ ctx }: { ctx: Context }) {
                   {m.name}
                   {m.user_id === ctx.identity.id && <small> (você)</small>}
                 </h3>
-                {m.permission === 'admin' && (
+                {ctx.admin && m.permission === 'admin' && (
                   <span className="admin-tag">
                     <ShieldCheck size={12} />
                     Admin
