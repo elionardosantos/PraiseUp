@@ -309,6 +309,8 @@ export default function App() {
   const isSuper = data.is_super_user;
   const ministry = data.ministries.find((m) => m.id === activeId) ?? data.ministries[0];
   const me = data.members.find((m) => m.ministry_id === ministry?.id && m.user_id === identity.id);
+  const profileName =
+    me?.name || data.super_users.find((user) => user.user_id === identity.id)?.name || identity.name;
   const selectMinistry = (id: string) => {
     setActiveId(id);
     localStorage.setItem('iescala.active', id);
@@ -458,9 +460,9 @@ export default function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="profile">
-            <Avatar name={identity.name} />
+            <Avatar name={profileName} />
             <span>
-              <strong>{identity.name}</strong>
+              <strong>{profileName}</strong>
               <small>{isSuper ? 'Super Usuário' : ctx.admin ? 'Administrador' : 'Membro'}</small>
             </span>
             <button

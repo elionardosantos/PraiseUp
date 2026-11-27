@@ -1,4 +1,21 @@
 import { expect, test } from '@playwright/test';
+import { makeDemo } from '../../src/lib/demo';
+
+test('exibe na sidebar o nome cadastrado no ministério em vez do nome da autenticação', async ({ page }) => {
+  const data = makeDemo();
+  const member = data.members.find((m) => m.ministry_id === 'm1' && m.user_id === 'demo-user')!;
+  member.name = 'Lucas Santos';
+  await page.addInitScript((saved) => {
+    localStorage.setItem('iescala.demo.v1', JSON.stringify(saved));
+    localStorage.setItem('iescala.active', 'm1');
+  }, data);
+  await page.goto('/');
+  await expect(page.locator('.auth-page, .app-shell')).toBeVisible();
+  const explore = page.getByRole('button', { name: 'Explorar demonstração' });
+  if (await explore.isVisible()) await explore.click();
+  await expect(page.locator('.sidebar .profile strong')).toHaveText('Lucas Santos');
+  await expect(page.locator('.sidebar .profile .avatar')).toHaveText('LS');
+});
 
 test('dashboard, navegação e layout sem rolagem horizontal', async ({ page }) => {
   const errors: string[] = [];
