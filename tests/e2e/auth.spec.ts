@@ -64,12 +64,22 @@ async function startSession(page: import('@playwright/test').Page, complete = fa
   }, complete);
 }
 
+for (const email of ['', 'teste@example.com']) {
+  test(`ao entrar com senha, foca ${email ? 'a senha quando o e-mail está preenchido' : 'o e-mail quando está vazio'}`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('Seu e-mail').fill(email);
+    await page.getByRole('button', { name: 'Entrar com senha', exact: true }).click();
+    await expect(page.getByLabel(email ? 'Senha' : 'Seu e-mail', { exact: true })).toBeFocused();
+  });
+}
+
 test('envia link e permite alternar para senha e recuperação', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Seu e-mail').fill('teste@example.com');
   await page.getByRole('button', { name: 'Receber link de acesso', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Olhe sua caixa de entrada' })).toBeVisible();
   await page.getByRole('button', { name: 'Entrar com senha', exact: true }).click();
+  await expect(page.getByLabel('Senha', { exact: true })).toBeFocused();
   await page.getByLabel('Senha', { exact: true }).fill('incorreta');
   await page.getByRole('button', { name: 'Entrar com senha', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('incorretos');
