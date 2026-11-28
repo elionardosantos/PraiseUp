@@ -77,7 +77,7 @@ const statusLabels: Record<Attendance, string> = {
   declined: 'Não poderá ir',
 };
 type ModalState = {
-  kind: 'event' | 'song' | 'member' | 'role' | 'availability' | 'assign';
+  kind: 'event' | 'song' | 'member' | 'role' | 'availability' | 'assign' | 'eventRole';
   event?: Event;
   song?: Song;
   member?: Member;
@@ -1470,22 +1470,23 @@ function EventDetails({ ctx, event }: { ctx: Context; event: Event }) {
               );
             })}
             {pendingRoles.map((role) => (
-              <div className="assignment-row" key={role.id}>
+              <div className="assignment-row pending-role" key={role.id}>
                 <Guitar size={24} />
                 <div className="grow">
-                  {ctx.admin ? (
-                    <button
-                      className="button ghost"
-                      onClick={() => ctx.open({ kind: 'assign', event, roleId: role.id })}
-                    >
-                      {role.name}
-                    </button>
-                  ) : (
-                    <strong>{role.name}</strong>
-                  )}
+                  <strong>{role.name}</strong>
                   <small>Aguardando membro</small>
                 </div>
                 <span className="badge pending">Pendente</span>
+                {ctx.admin && (
+                  <button
+                    className="button outlined"
+                    aria-label={`Escalar ${role.name}`}
+                    disabled={ctx.busy}
+                    onClick={() => ctx.open({ kind: 'assign', event, roleId: role.id })}
+                  >
+                    Escalar
+                  </button>
+                )}
               </div>
             ))}
             {!assignments.length && !pendingRoles.length && (
@@ -1495,6 +1496,15 @@ function EventDetails({ ctx, event }: { ctx: Context; event: Event }) {
               />
             )}
           </div>
+          {ctx.admin && (
+            <button
+              className="button outlined full"
+              onClick={() => ctx.open({ kind: 'eventRole', event })}
+            >
+              <Plus size={16} />
+              Adicionar função ao evento
+            </button>
+          )}
         </section>
         <section className="panel">
           <div className="section-heading">
@@ -2327,6 +2337,7 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
     ctx.me?.id ?? ctx.data.members.find((m) => m.ministry_id === ctx.ministry.id)?.id ?? '',
   );
   const [selectedRole, setSelectedRole] = useState(modal.roleId ?? '');
+  const [memberSearch, setMemberSearch] = useState('');
   const [recurrence, setRecurrence] = useState('none');
   const [allDay, setAllDay] = useState(false);
   const roles = ctx.data.roles.filter((r) => r.ministry_id === ctx.ministry.id);
@@ -2346,6 +2357,7 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
     role: 'Nova função musical',
     availability: 'Registrar indisponibilidade',
     assign: 'Adicionar à escala',
+    eventRole: 'Adicionar função ao evento',
   }[kind];
   const toggle = (list: string[], id: string, setter: (v: string[]) => void) =>
     setter(list.includes(id) ? list.filter((v) => v !== id) : [...list, id]);
@@ -2358,6 +2370,21 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
     try {
       let action: Action;
       switch (kind) {
+        case 'eventRole': {
+          if (!event) throw new Error('Evento não encontrado.');
+          if (!selectedRole || !roles.some((role) => role.id === selectedRole))
+            throw new Error('Selecione uma função.');
+          const currentRoles = new Set([
+            ...(event.role_ids ?? []),
+            ...ctx.data.assignments.filter((a) => a.event_id === event.id).map((a) => a.role_id),
+          ]);
+          if (currentRoles.has(selectedRole)) throw new Error('Esta função já está no evento.');
+          action = {
+            type: 'event',
+            event: { ...event, role_ids: [...currentRoles, selectedRole] },
+          };
+          break;
+        }
         case 'role':
           textSchema.parse(value('name'));
           action = {
@@ -2506,6 +2533,16 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
     }
   };
   const canSelectMinistries = !!ctx.me && targetMember === ctx.me.id;
+  const matchingMembers = members.filter(
+    (m) =>
+      m.role_ids.includes(selectedRole) &&
+      m.name.toLocaleLowerCase().includes(memberSearch.trim().toLocaleLowerCase()),
+  );
+  const availableEventRoles = roles.filter(
+    (role) =>
+      !event?.role_ids?.includes(role.id) &&
+      !ctx.data.assignments.some((a) => a.event_id === event?.id && a.role_id === role.id),
+  );
   return (
     <Modal title={title} close={close}>
       <form onSubmit={submit}>
@@ -2931,6 +2968,25 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
             )}
           </>
         )}
+        {kind === 'eventRole' && (
+          <Field
+            label="Função"
+            hint={
+              !availableEventRoles.length
+                ? 'Todas as funções cadastradas já estão no evento. Cadastre novas funções na tela Equipe.'
+                : undefined
+            }
+          >
+            <select value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)} required>
+              <option value="">Selecione uma função</option>
+              {availableEventRoles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         {kind === 'assign' && (
           <>
             <p className="form-intro">
@@ -2941,6 +2997,7 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
               <select
                 value={selectedRole}
                 required
+                disabled={!!modal.roleId}
                 onChange={(e) => setSelectedRole(e.target.value)}
               >
                 <option value="">Selecione uma função</option>
@@ -2951,24 +3008,60 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
                 ))}
               </select>
             </Field>
-            <Field label="Membro">
-              <select name="member" key={selectedRole} required defaultValue="">
-                <option value="">Selecione um membro</option>
-                {members
-                  .filter((m) => m.role_ids.includes(selectedRole))
-                  .map((m) => {
+            {modal.roleId ? (
+              <>
+                <SearchBox
+                  value={memberSearch}
+                  onChange={setMemberSearch}
+                  placeholder="Buscar membro pelo nome…"
+                />
+                <div className="assignment-member-list" role="group" aria-label="Membros da função">
+                  {matchingMembers.map((m) => {
                     const problem = event
                       ? assignmentProblem(ctx.data, m.id, event.id, selectedRole)
                       : null;
                     return (
-                      <option key={m.id} value={m.id} disabled={!!problem}>
-                        {m.name}
-                        {problem ? ' — indisponível ou já escalado' : ''}
-                      </option>
+                      <label className="assignment-row" key={m.id}>
+                        <input
+                          type="radio"
+                          name="member"
+                          value={m.id}
+                          required
+                          disabled={!!problem}
+                        />
+                        <Avatar name={m.name} small />
+                        <span className="grow">
+                          <strong>{m.name}</strong>
+                          {problem && <small>Indisponível ou já escalado</small>}
+                        </span>
+                      </label>
                     );
                   })}
-              </select>
-            </Field>
+                  {!matchingMembers.length && (
+                    <p className="muted">Nenhum membro encontrado para esta função.</p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <Field label="Membro">
+                <select name="member" key={selectedRole} required defaultValue="">
+                  <option value="">Selecione um membro</option>
+                  {members
+                    .filter((m) => m.role_ids.includes(selectedRole))
+                    .map((m) => {
+                      const problem = event
+                        ? assignmentProblem(ctx.data, m.id, event.id, selectedRole)
+                        : null;
+                      return (
+                        <option key={m.id} value={m.id} disabled={!!problem}>
+                          {m.name}
+                          {problem ? ' — indisponível ou já escalado' : ''}
+                        </option>
+                      );
+                    })}
+                </select>
+              </Field>
+            )}
             <p className="privacy-note">
               <ShieldCheck size={16} />
               Conflitos de horário são verificados em todos os ministérios, sem revelar dados de

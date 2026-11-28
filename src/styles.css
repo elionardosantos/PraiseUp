@@ -1404,6 +1404,27 @@ select {
 .assignment-row .badge {
   font-size: 9px;
 }
+.pending-role {
+  flex-wrap: wrap;
+}
+.assignment-member-list {
+  max-height: 320px;
+  overflow-y: auto;
+  margin-top: 16px;
+}
+.assignment-member-list .assignment-row {
+  cursor: pointer;
+}
+.assignment-member-list input[type='radio'] {
+  width: auto;
+  flex-shrink: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+.assignment-member-list .grow {
+  overflow-wrap: anywhere;
+}
 .detail-setlist {
   margin: 0;
 }
