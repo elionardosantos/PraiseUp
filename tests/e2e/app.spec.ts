@@ -28,7 +28,7 @@ for (const { profile, canSeeAdmins } of [
   });
 }
 
-test('exibe na sidebar o nome cadastrado no ministério em vez do nome da autenticação', async ({ page }) => {
+test('exibe na sidebar e na saudação o nome cadastrado no ministério em vez do nome da autenticação', async ({ page }) => {
   const data = makeDemo();
   const member = data.members.find((m) => m.ministry_id === 'm1' && m.user_id === 'demo-user')!;
   member.name = 'Lucas Santos';
@@ -42,6 +42,7 @@ test('exibe na sidebar o nome cadastrado no ministério em vez do nome da autent
   if (await explore.isVisible()) await explore.click();
   await expect(page.locator('.sidebar .profile strong')).toHaveText('Lucas Santos');
   await expect(page.locator('.sidebar .profile .avatar')).toHaveText('LS');
+  await expect(page.getByRole('heading', { name: 'Olá, Lucas 👋', exact: true })).toBeVisible();
 });
 
 test('dashboard, navegação e layout sem rolagem horizontal', async ({ page }) => {
