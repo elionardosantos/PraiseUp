@@ -49,6 +49,7 @@ import { needsPasswordSetup } from './lib/auth';
 import { randomUUID } from './lib/id';
 import { allDayEnd, availabilityPeriods } from './lib/availability';
 import PasswordForm from './PasswordForm';
+import InstallApp from './InstallApp';
 import { demoIdentity, demoProfiles, makeDemo } from './lib/demo';
 import { applyDemo, loadData, persistAction, scopeDemoData, type Action } from './lib/data';
 import {
@@ -342,6 +343,7 @@ export default function App() {
     return (
       <div className="onboarding">
         <Brand />
+        <InstallApp />
         {demoSelector}
         {isSuper ? (
           <div className="global-onboarding">
@@ -463,6 +465,7 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <InstallApp sidebar />
           <div className="profile">
             <Avatar name={profileName} />
             <span>
@@ -3150,6 +3153,7 @@ function Auth({ onDemo }: { onDemo: () => void }) {
       </section>
       <section className="auth-form">
         <div>
+          <InstallApp />
           <span className="eyebrow">BEM-VINDO AO PraiseUp</span>
           <h2>
             {sent
