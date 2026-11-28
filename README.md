@@ -38,6 +38,14 @@ Use o seletor **Perfil de demonstração**, no topo da tela, para alternar entre
 - Bloqueio de escalas simultâneas entre ministérios, também para convidados ainda sem conta.
 - RLS, validação de vínculos e reserva de horários no PostgreSQL.
 
+## Instalar no celular
+
+O PraiseUp pode ser instalado como PWA, sem loja de aplicativos. Use **Instalar aplicativo** no menu lateral (no celular, em **Mais**) ou na tela de login. No Android, navegadores compatíveis oferecem a instalação diretamente; no iPhone/iPad, as instruções orientam a usar **Safari → Compartilhar → Adicionar à Tela de Início**.
+
+A instalação requer o site publicado em **HTTPS** (ou `localhost` para testes). O service worker é registrado somente no build de produção: execute `npm run build` e `npm run preview` para testar. Manifesto, ícones e página sem conexão estão em `public/`; as rotas desses arquivos são preservadas em `vercel.json`.
+
+O aplicativo instalado abre em janela própria, mas continua precisando de internet para acessar os dados. O service worker armazena apenas a página de aviso sem conexão, não dados de usuários nem respostas do Supabase.
+
 ## Conectar ao Supabase
 
 ### 1. Banco de dados
