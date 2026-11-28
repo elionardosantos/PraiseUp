@@ -544,7 +544,7 @@ export default function App() {
               />
             )
           ) : (
-            <Dashboard ctx={ctx} />
+            <Dashboard ctx={ctx} profileName={profileName} />
           )}
           <footer className="page-footer">
             <span>Feito para quem serve com o coração.</span>
@@ -979,7 +979,7 @@ function PageHeading({
   );
 }
 
-function Dashboard({ ctx }: { ctx: Context }) {
+function Dashboard({ ctx, profileName }: { ctx: Context; profileName: string }) {
   const { data, ministry, identity } = ctx;
   const events = data.events
     .filter((e) => e.ministry_id === ministry.id && Date.parse(e.ends_at) >= Date.now())
@@ -996,7 +996,7 @@ function Dashboard({ ctx }: { ctx: Context }) {
     <>
       <PageHeading
         eyebrow="CADA VOZ IMPORTA. CADA ENCONTRO TAMBÉM."
-        title={`Olá, ${identity.name.split(' ')[0]} 👋`}
+        title={`Olá, ${profileName.split(' ')[0]} 👋`}
         description="Tudo em harmonia para o próximo encontro."
       >
         {ctx.admin && (
