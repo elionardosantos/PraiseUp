@@ -3098,10 +3098,17 @@ function Editor({ modal, ctx, close }: { modal: ModalState; ctx: Context; close:
 function Auth({ onDemo }: { onDemo: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const emailInput = useRef<HTMLInputElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'link' | 'password' | 'recovery'>('link');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (mode !== 'password') return;
+    if (emailInput.current?.value.trim()) passwordInput.current?.focus();
+    else emailInput.current?.focus();
+  }, [mode]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -3177,6 +3184,7 @@ function Auth({ onDemo }: { onDemo: () => void }) {
             <form onSubmit={submit}>
               <Field label="Seu e-mail">
                 <input
+                  ref={emailInput}
                   type="email"
                   autoComplete="email"
                   value={email}
@@ -3189,6 +3197,7 @@ function Auth({ onDemo }: { onDemo: () => void }) {
               {mode === 'password' && (
                 <Field label="Senha">
                   <input
+                    ref={passwordInput}
                     type="password"
                     autoComplete="current-password"
                     required
